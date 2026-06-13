@@ -1,0 +1,28 @@
+# Geheimen — NOOIT in git!
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Database & uploads (data blijft lokaal)
+*.db
+*.db-shm
+*.db-wal
+
+# OS rommel
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
