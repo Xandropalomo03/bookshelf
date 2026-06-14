@@ -33,6 +33,7 @@ def init_db():
             filename    TEXT NOT NULL UNIQUE,
             file_size   INTEGER DEFAULT 0,
             total_pages INTEGER DEFAULT 0,
+            cover_page  INTEGER DEFAULT 1,
             uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -47,5 +48,11 @@ def init_db():
             FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
         );
     """)
+
+    # Migratie: cover_page kolom toevoegen aan bestaande databases (jouw 26 boeken)
+    cols = [row[1] for row in conn.execute("PRAGMA table_info(books)").fetchall()]
+    if "cover_page" not in cols:
+        conn.execute("ALTER TABLE books ADD COLUMN cover_page INTEGER DEFAULT 1")
+
     conn.commit()
     conn.close()

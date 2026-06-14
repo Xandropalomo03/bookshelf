@@ -4,161 +4,8 @@ import axios from 'axios'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import AdminPanel from '../components/AdminPanel'
-
-const GRADIENTS = [
-  ['#7c3aed','#a78bfa','#4c1d95'],
-  ['#0369a1','#38bdf8','#082f49'],
-  ['#b45309','#fbbf24','#78350f'],
-  ['#be185d','#f472b6','#831843'],
-  ['#065f46','#34d399','#022c22'],
-  ['#1d4ed8','#60a5fa','#1e3a8a'],
-  ['#7e22ce','#c084fc','#4a044e'],
-  ['#b91c1c','#f87171','#7f1d1d'],
-  ['#0f766e','#2dd4bf','#042f2e'],
-]
-
-function coverColors(series, id) {
-  let h = 0
-  const s = series || String(id)
-  for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h)
-  return GRADIENTS[Math.abs(h) % GRADIENTS.length]
-}
-
-function BookCover({ book }) {
-  const [c1, c2, c3] = coverColors(book.series, book.id)
-  const pct = book.total_pages > 0
-    ? Math.round(((book.current_page || 1) / book.total_pages) * 100) : 0
-  return (
-    <div className="aspect-[2/3] rounded-xl relative overflow-hidden shadow-lg"
-      style={{ background: `linear-gradient(160deg,${c1} 0%,${c2} 60%,${c3} 100%)` }}>
-      <div className="absolute inset-0 opacity-10"
-        style={{ backgroundImage: 'repeating-linear-gradient(45deg,transparent,transparent 8px,rgba(255,255,255,.15) 8px,rgba(255,255,255,.15) 9px)' }} />
-      <div className="absolute left-0 top-0 bottom-0 w-2 bg-black/20" />
-      <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center">
-        {book.series && (
-          <p className="text-white/60 text-[10px] font-semibold uppercase tracking-widest mb-2 w-full truncate px-1">
-            {book.series}
-          </p>
-        )}
-        {book.volume != null && (
-          <p className="text-white font-display font-bold text-5xl leading-none drop-shadow-lg">{book.volume}</p>
-        )}
-      </div>
-      {pct > 0 && (
-        <div className="book-progress-bar">
-          <div className="book-progress-bar-fill" style={{ width: `${pct}%` }} />
-        </div>
-      )}
-    </div>
-  )
-}
-
-function EditModal({ book, onClose, onSaved }) {
-  const [title, setTitle]   = useState(book.title)
-  const [series, setSeries] = useState(book.series || '')
-  const [volume, setVolume] = useState(book.volume ?? '')
-  const [saving, setSaving] = useState(false)
-  const [error, setError]   = useState('')
-
-  const handleSave = async () => {
-    if (!title.trim()) return
-    setSaving(true); setError('')
-    try {
-      await axios.put(`/api/books/${book.id}`, {
-        title: title.trim(),
-        series: series.trim(),
-        volume: volume !== '' ? parseInt(volume) : null,
-      })
-      onSaved()
-      onClose()
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Opslaan mislukt')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in">
-      <div className="card w-full max-w-sm p-6 shadow-2xl animate-slide-up">
-        <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white mb-5">
-          Boek bewerken
-        </h2>
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-dark-muted mb-1.5">Titel</label>
-            <input className="input" value={title} onChange={e => setTitle(e.target.value)} placeholder="Titel" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-dark-muted mb-1.5">Series</label>
-            <input className="input" value={series} onChange={e => setSeries(e.target.value)} placeholder="bv. Mushoku Tensei" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-dark-muted mb-1.5">Volumenummer</label>
-            <input className="input" type="number" value={volume} onChange={e => setVolume(e.target.value)} placeholder="bv. 14" />
-          </div>
-        </div>
-        {error && (
-          <p className="text-sm text-red-500 bg-red-50 dark:bg-red-950/20 px-3 py-2 rounded-xl mt-3">{error}</p>
-        )}
-        <div className="flex gap-3 mt-6">
-          <button className="btn-ghost flex-1" onClick={onClose} disabled={saving}>Annuleren</button>
-          <button className="btn-primary flex-1" onClick={handleSave} disabled={!title.trim() || saving}>
-            {saving ? 'Opslaan…' : 'Opslaan'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function BookCard({ book, onClick, onEdit, isAdmin }) {
-  const pct = book.total_pages > 0
-    ? Math.round(((book.current_page || 1) / book.total_pages) * 100) : 0
-  const started = (book.current_page || 0) > 1
-
-  return (
-    <div className="group cursor-pointer animate-fade-in">
-      <div className="relative transition-all duration-200 group-hover:-translate-y-1.5 group-hover:shadow-2xl"
-        onClick={() => onClick(book.id)}>
-        <BookCover book={book} />
-        {/* Lees overlay */}
-        <div className="absolute inset-0 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200">
-          <span className="bg-black/70 rounded-lg px-3 py-1.5 text-white text-xs font-semibold">
-            {started ? '▶ Doorgaan' : '▶ Lezen'}
-          </span>
-        </div>
-        {/* Bewerk knop — enkel voor admin */}
-        {isAdmin && (
-          <button
-            onClick={e => { e.stopPropagation(); onEdit(book) }}
-            className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/50 hover:bg-black/70 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 z-10"
-            title="Bewerken"
-          >
-            ✎
-          </button>
-        )}
-      </div>
-      <div className="mt-2 px-0.5">
-        <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100 line-clamp-2 leading-tight">
-          {book.title}
-        </p>
-        <div className="flex items-center gap-2 mt-1">
-          {book.total_pages > 0 ? (
-            <>
-              <div className="flex-1 h-1 bg-slate-200 dark:bg-dark-border rounded-full overflow-hidden">
-                <div className="h-full bg-ink-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
-              </div>
-              <span className="text-[11px] text-slate-400 dark:text-dark-muted">{started ? `${pct}%` : 'Nieuw'}</span>
-            </>
-          ) : (
-            <span className="text-[11px] text-slate-400 dark:text-dark-muted">Nog niet begonnen</span>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
+import { BookCover } from '../components/Cover'
+import { BookCard, EditModal } from '../components/BookCard'
 
 const STATUS = { WAITING: 'waiting', UPLOADING: 'uploading', DONE: 'done', ERROR: 'error' }
 
@@ -360,6 +207,54 @@ function UploadModal({ onClose, onUploaded }) {
   )
 }
 
+function SeriesFolderCard({ series, books, onClick }) {
+  const sorted = [...books].sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0))
+  const repBook = [...books].filter(b => b.last_read)
+    .sort((a, b) => new Date(b.last_read) - new Date(a.last_read))[0] || sorted[0]
+
+  const totalPagesAll   = books.reduce((s, b) => s + (b.total_pages || 0), 0)
+  const currentPagesAll = books.reduce((s, b) => s + Math.min(b.current_page || 0, b.total_pages || 0), 0)
+  const pct = totalPagesAll > 0 ? Math.round((currentPagesAll / totalPagesAll) * 100) : 0
+  const finishedCount = books.filter(b => b.total_pages > 0 && (b.current_page || 0) >= b.total_pages).length
+
+  return (
+    <div className="group cursor-pointer animate-fade-in" onClick={() => onClick(series)}>
+      <div className="relative">
+        {books.length > 1 && (
+          <>
+            <div className="absolute inset-0 translate-x-2 translate-y-2 rotate-2 rounded-xl bg-slate-300/70 dark:bg-dark-border/70" />
+            <div className="absolute inset-0 translate-x-1 translate-y-1 rotate-1 rounded-xl bg-slate-300/90 dark:bg-dark-border/90" />
+          </>
+        )}
+        <div className="relative transition-all duration-200 group-hover:-translate-y-1.5 group-hover:shadow-2xl">
+          <BookCover book={repBook} />
+          <div className="absolute inset-0 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 bg-black/10">
+            <span className="bg-black/70 rounded-lg px-3 py-1.5 text-white text-xs font-semibold">Openen</span>
+          </div>
+          <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[11px] font-bold px-2 py-1 rounded-lg">
+            {books.length} {books.length === 1 ? 'boek' : 'boeken'}
+          </div>
+        </div>
+      </div>
+      <div className="mt-2 px-0.5">
+        <p className="font-display font-bold text-slate-800 dark:text-slate-100 truncate">{series}</p>
+        {totalPagesAll > 0 ? (
+          <div className="flex items-center gap-2 mt-1">
+            <div className="flex-1 h-1 bg-slate-200 dark:bg-dark-border rounded-full overflow-hidden">
+              <div className="h-full bg-ink-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="text-[11px] text-slate-400 dark:text-dark-muted">{pct}%</span>
+          </div>
+        ) : (
+          <p className="text-[11px] text-slate-400 dark:text-dark-muted mt-1">
+            {finishedCount > 0 ? `${finishedCount}/${books.length} uitgelezen` : 'Nog niet begonnen'}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export default function Library() {
   const [books, setBooks]           = useState([])
   const [loading, setLoading]       = useState(true)
@@ -378,19 +273,27 @@ export default function Library() {
   }
   useEffect(() => { fetchBooks() }, [])
 
-  const filtered = books.filter(b => {
-    const q = search.toLowerCase()
-    return !q || b.title.toLowerCase().includes(q) || (b.series||'').toLowerCase().includes(q)
-  })
-  const grouped = filtered.reduce((acc, b) => {
-    const k = b.series || 'Overige'
+  const grouped = books.reduce((acc, b) => {
+    const k = b.series?.trim() || 'Overige'
     if (!acc[k]) acc[k] = []
     acc[k].push(b)
     return acc
   }, {})
+  const seriesNames = Object.keys(grouped).sort((a, b) => {
+    if (a === 'Overige') return 1
+    if (b === 'Overige') return -1
+    return a.localeCompare(b)
+  })
+
+  const q = search.trim().toLowerCase()
+  const searchResults = q
+    ? books.filter(b => b.title.toLowerCase().includes(q) || (b.series || '').toLowerCase().includes(q))
+    : []
 
   const lastRead = [...books].filter(b => b.last_read)
     .sort((a, b) => new Date(b.last_read) - new Date(a.last_read))[0]
+
+  const goToSeries = (series) => navigate(`/series/${encodeURIComponent(series)}`)
 
   return (
     <div className="min-h-screen">
@@ -456,10 +359,7 @@ export default function Library() {
           <div className="card p-4 mb-8 flex items-center gap-4 cursor-pointer hover:shadow-md transition group animate-fade-in"
             onClick={() => navigate(`/read/${lastRead.id}`)}>
             <div className="w-12 h-16 flex-shrink-0 rounded-lg overflow-hidden shadow">
-              <div className="w-full h-full flex items-center justify-center text-white font-display font-bold text-lg"
-                style={{ background: `linear-gradient(160deg,${coverColors(lastRead.series, lastRead.id).join(',')})` }}>
-                {lastRead.volume ?? '?'}
-              </div>
+              <BookCover book={lastRead} />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wider text-ink-600 dark:text-ink-400 mb-0.5">Doorgaan met lezen</p>
@@ -477,41 +377,61 @@ export default function Library() {
             <div className="text-4xl mb-3 animate-pulse">📚</div>
             <p>Bibliotheek laden…</p>
           </div>
-        ) : Object.keys(grouped).length === 0 ? (
+        ) : books.length === 0 ? (
           <div className="text-center py-24">
             <div className="text-5xl mb-4">📖</div>
-            <p className="text-xl font-semibold text-slate-700 dark:text-slate-300">
-              {search ? 'Geen resultaten' : 'Bibliotheek is leeg'}
-            </p>
-            {!search && user?.is_admin && (
-              <button className="btn-primary mt-4" onClick={() => setShowUpload(true)}>
-                Upload je eerste boek
-              </button>
+            <p className="text-xl font-semibold text-slate-700 dark:text-slate-300">Bibliotheek is leeg</p>
+            {user?.is_admin && (
+              <button className="btn-primary mt-4" onClick={() => setShowUpload(true)}>Upload je eerste boek</button>
             )}
           </div>
-        ) : (
-          Object.entries(grouped).map(([series, seriesBooks]) => (
-            <section key={series} className="mb-10 animate-fade-in">
+        ) : q ? (
+          searchResults.length === 0 ? (
+            <div className="text-center py-24">
+              <div className="text-5xl mb-4">🔍</div>
+              <p className="text-xl font-semibold text-slate-700 dark:text-slate-300">Geen resultaten voor "{search}"</p>
+            </div>
+          ) : (
+            <section className="animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-1 h-6 bg-ink-600 rounded-full" />
-                <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">{series}</h2>
-                <span className="text-sm text-slate-400 dark:text-dark-muted">
-                  {seriesBooks.length} {seriesBooks.length === 1 ? 'volume' : 'volumes'}
-                </span>
+                <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">Zoekresultaten</h2>
+                <span className="text-sm text-slate-400 dark:text-dark-muted">{searchResults.length} gevonden</span>
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-4">
-                {seriesBooks.map(book => (
+                {searchResults.map(book => (
                   <BookCard
                     key={book.id}
                     book={book}
                     isAdmin={user?.is_admin}
+                    refreshKey={book.cover_page}
                     onClick={id => navigate(`/read/${id}`)}
                     onEdit={setEditBook}
                   />
                 ))}
               </div>
             </section>
-          ))
+          )
+        ) : (
+          <section className="animate-fade-in">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-1 h-6 bg-ink-600 rounded-full" />
+              <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">Jouw series</h2>
+              <span className="text-sm text-slate-400 dark:text-dark-muted">
+                {seriesNames.length} {seriesNames.length === 1 ? 'reeks' : 'reeksen'}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-4">
+              {seriesNames.map(series => (
+                <SeriesFolderCard
+                  key={series}
+                  series={series}
+                  books={grouped[series]}
+                  onClick={goToSeries}
+                />
+              ))}
+            </div>
+          </section>
         )}
       </main>
 

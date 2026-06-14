@@ -5,3 +5,4 @@ bcrypt==4.2.0
 python-multipart==0.0.12
 aiofiles==24.1.0
 pypdf==4.3.1
+pdf2image==1.17.0

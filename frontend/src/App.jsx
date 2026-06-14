@@ -3,6 +3,7 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import Login from './pages/Login'
 import Library from './pages/Library'
+import SeriesPage from './pages/SeriesPage'
 import Reader from './pages/Reader'
 
 function ProtectedRoute({ children }) {
@@ -16,6 +17,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/" element={<ProtectedRoute><Library /></ProtectedRoute>} />
+      <Route path="/series/:seriesName" element={<ProtectedRoute><SeriesPage /></ProtectedRoute>} />
       <Route path="/read/:bookId" element={<ProtectedRoute><Reader /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
