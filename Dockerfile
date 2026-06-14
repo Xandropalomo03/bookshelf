@@ -3,7 +3,7 @@ FROM node:20-alpine AS frontend-builder
 
 WORKDIR /build
 COPY frontend/package*.json ./
-RUN npm install --silent
+RUN npm ci --silent
 COPY frontend/ ./
 RUN npm run build
 
@@ -12,7 +12,6 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# poppler-utils nodig voor pdf2image (cover generatie)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends poppler-utils \
     && rm -rf /var/lib/apt/lists/*
