@@ -47,9 +47,20 @@ def init_db():
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
             FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
         );
+
+        CREATE TABLE IF NOT EXISTS reading_log (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL,
+            book_id     INTEGER NOT NULL,
+            date        TEXT NOT NULL,
+            pages_read  INTEGER DEFAULT 0,
+            UNIQUE(user_id, book_id, date),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+        );
     """)
 
-    # Migratie: cover_page kolom toevoegen aan bestaande databases (jouw 26 boeken)
+    # Migratie voor bestaande databases: cover_page kolom toevoegen indien nodig
     cols = [row[1] for row in conn.execute("PRAGMA table_info(books)").fetchall()]
     if "cover_page" not in cols:
         conn.execute("ALTER TABLE books ADD COLUMN cover_page INTEGER DEFAULT 1")
