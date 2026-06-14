@@ -312,6 +312,10 @@ export default function Library() {
               className="p-2 rounded-xl hover:bg-parchment-100 dark:hover:bg-dark-surface transition text-lg">
               {dark ? '☀️' : '🌙'}
             </button>
+            <button onClick={() => navigate('/stats')}
+              className="p-2 rounded-xl hover:bg-parchment-100 dark:hover:bg-dark-surface transition text-lg" title="Statistieken">
+              📊
+            </button>
             {user?.is_admin && (
               <button onClick={() => setShowUpload(true)} className="btn-primary hidden sm:flex items-center gap-1.5">
                 <span>+</span> Upload
