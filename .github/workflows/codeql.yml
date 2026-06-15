@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 4 * * 1'   # wekelijks, maandag 04:00
+    - cron: '0 4 * * 1'
 
 jobs:
   analyze:
@@ -34,3 +34,4 @@ jobs:
       - uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{ matrix.language }}"
+          upload: neverx
