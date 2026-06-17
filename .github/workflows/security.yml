@@ -40,6 +40,9 @@ jobs:
   secret-scan:
     name: Secret scanning — gitleaks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read      # nodig om PR commits te lezen op privé repo
     steps:
       - uses: actions/checkout@v4
         with:
