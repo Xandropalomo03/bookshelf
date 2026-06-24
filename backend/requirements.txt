@@ -6,4 +6,3 @@ python-multipart==0.0.31
 aiofiles==24.1.0
 pypdf==6.13.0
 pdf2image==1.17.0
-pyasn1==0.6.3
