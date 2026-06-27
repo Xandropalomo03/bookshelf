@@ -2,7 +2,6 @@ import os
 import bcrypt
 from datetime import datetime, timedelta, timezone
 import jwt
-from jwt.exceptions import InvalidTokenError
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-please-change-in-production")
 ALGORITHM = "HS256"
