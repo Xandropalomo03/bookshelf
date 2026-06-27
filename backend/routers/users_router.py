@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from .auth_router import get_current_user
 from database import get_db
-from auth import hash_password
+from auth import hash_password, verify_password
 
 router = APIRouter()
 
@@ -16,6 +16,11 @@ class CreateUser(BaseModel):
 
 class UpdatePreferences(BaseModel):
     preferences: dict
+
+
+class ChangePassword(BaseModel):
+    current_password: str
+    new_password: str
 
 
 @router.get("")
@@ -39,7 +44,7 @@ async def create_user(data: CreateUser, current_user=Depends(get_current_user)):
     db = get_db()
     try:
         db.execute(
-            "INSERT INTO users (username, password_hash, is_admin) VALUES (?, ?, ?)",
+            "INSERT INTO users (username, password_hash, is_admin) VALUES (?,?,?)",
             (data.username.strip(), hash_password(data.password), int(data.is_admin)),
         )
         db.commit()
@@ -63,6 +68,25 @@ async def delete_user(user_id: int, current_user=Depends(get_current_user)):
     return {"ok": True}
 
 
+@router.put("/me/password")
+async def change_password(data: ChangePassword, current_user=Depends(get_current_user)):
+    db = get_db()
+    user = db.execute("SELECT * FROM users WHERE id=?", (current_user["id"],)).fetchone()
+    if not verify_password(data.current_password, user["password_hash"]):
+        db.close()
+        raise HTTPException(400, "Huidig wachtwoord is incorrect")
+    if len(data.new_password) < 4:
+        db.close()
+        raise HTTPException(400, "Nieuw wachtwoord min 4 tekens")
+    db.execute(
+        "UPDATE users SET password_hash=? WHERE id=?",
+        (hash_password(data.new_password), current_user["id"]),
+    )
+    db.commit()
+    db.close()
+    return {"ok": True}
+
+
 @router.put("/me/preferences")
 async def update_preferences(data: UpdatePreferences, current_user=Depends(get_current_user)):
     db = get_db()
@@ -71,8 +95,7 @@ async def update_preferences(data: UpdatePreferences, current_user=Depends(get_c
         .fetchone()["preferences"] or "{}"
     )
     merged = {**existing, **data.preferences}
-    db.execute("UPDATE users SET preferences=? WHERE id=?",
-               (json.dumps(merged), current_user["id"]))
+    db.execute("UPDATE users SET preferences=? WHERE id=?", (json.dumps(merged), current_user["id"]))
     db.commit()
     db.close()
     return {"ok": True, "preferences": merged}

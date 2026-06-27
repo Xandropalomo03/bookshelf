@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import init_db, get_db
 from auth import hash_password
-from routers import auth_router, books_router, progress_router, users_router, stats_router
+from routers import auth_router, books_router, progress_router, users_router, stats_router, notes_router
 
 app = FastAPI(title="Bookshelf", docs_url="/api/docs")
 
@@ -23,6 +23,7 @@ app.include_router(books_router.router,    prefix="/api/books",    tags=["books"
 app.include_router(progress_router.router, prefix="/api/progress", tags=["progress"])
 app.include_router(users_router.router,    prefix="/api/users",    tags=["users"])
 app.include_router(stats_router.router,    prefix="/api/stats",    tags=["stats"])
+app.include_router(notes_router.router,    prefix="/api/notes",    tags=["notes"])
 
 
 @app.on_event("startup")
@@ -31,12 +32,10 @@ async def startup():
     admin_user = os.getenv("ADMIN_USERNAME", "admin")
     admin_pass = os.getenv("ADMIN_PASSWORD", "changeme")
     db = get_db()
-    existing = db.execute(
-        "SELECT id FROM users WHERE username = ?", (admin_user,)
-    ).fetchone()
+    existing = db.execute("SELECT id FROM users WHERE username=?", (admin_user,)).fetchone()
     if not existing:
         db.execute(
-            "INSERT INTO users (username, password_hash, is_admin) VALUES (?, ?, 1)",
+            "INSERT INTO users (username, password_hash, is_admin) VALUES (?,?,1)",
             (admin_user, hash_password(admin_pass)),
         )
         db.commit()

@@ -30,6 +30,8 @@ def init_db():
             title       TEXT NOT NULL,
             series      TEXT DEFAULT '',
             volume      INTEGER,
+            sort_order  INTEGER DEFAULT 0,
+            file_type   TEXT DEFAULT 'pdf',
             filename    TEXT NOT NULL UNIQUE,
             file_size   INTEGER DEFAULT 0,
             total_pages INTEGER DEFAULT 0,
@@ -42,6 +44,8 @@ def init_db():
             book_id      INTEGER NOT NULL,
             current_page INTEGER DEFAULT 1,
             total_pages  INTEGER DEFAULT 0,
+            finished     INTEGER DEFAULT 0,
+            epub_cfi     TEXT,
             last_read    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (user_id, book_id),
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -58,12 +62,30 @@ def init_db():
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
             FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
         );
+
+        CREATE TABLE IF NOT EXISTS notes (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id    INTEGER NOT NULL,
+            book_id    INTEGER NOT NULL,
+            page       INTEGER NOT NULL,
+            text       TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+        );
     """)
 
-    # Migratie voor bestaande databases: cover_page kolom toevoegen indien nodig
-    cols = [row[1] for row in conn.execute("PRAGMA table_info(books)").fetchall()]
-    if "cover_page" not in cols:
-        conn.execute("ALTER TABLE books ADD COLUMN cover_page INTEGER DEFAULT 1")
+    # Migraties voor bestaande databases
+    def add_col(table, col, definition):
+        cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+        if col not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {definition}")
+
+    add_col("books",    "cover_page",  "INTEGER DEFAULT 1")
+    add_col("books",    "sort_order",  "INTEGER DEFAULT 0")
+    add_col("books",    "file_type",   "TEXT DEFAULT 'pdf'")
+    add_col("progress", "finished",    "INTEGER DEFAULT 0")
+    add_col("progress", "epub_cfi",    "TEXT")
 
     conn.commit()
     conn.close()

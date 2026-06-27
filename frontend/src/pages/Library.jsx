@@ -7,6 +7,58 @@ import AdminPanel from '../components/AdminPanel'
 import { BookCover } from '../components/Cover'
 import { BookCard, EditModal } from '../components/BookCard'
 
+function ChangePasswordModal({ onClose }) {
+  const [current, setCurrent] = useState('')
+  const [next, setNext]       = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError]     = useState('')
+  const [success, setSuccess] = useState(false)
+
+  const handleSave = async () => {
+    if (next !== confirm) { setError('Wachtwoorden komen niet overeen'); return }
+    if (next.length < 4)  { setError('Nieuw wachtwoord min 4 tekens'); return }
+    setLoading(true); setError('')
+    try {
+      await axios.put('/api/users/me/password', { current_password: current, new_password: next })
+      setSuccess(true)
+      setTimeout(onClose, 1500)
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Wijzigen mislukt')
+    } finally { setLoading(false) }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in">
+      <div className="card w-full max-w-sm p-6 shadow-2xl animate-slide-up">
+        <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white mb-5">Wachtwoord wijzigen</h2>
+        {success ? (
+          <div className="text-center py-4">
+            <div className="text-4xl mb-2">✅</div>
+            <p className="text-emerald-600 dark:text-emerald-400 font-medium">Wachtwoord gewijzigd!</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <input className="input" type="password" placeholder="Huidig wachtwoord"
+              value={current} onChange={e => setCurrent(e.target.value)} />
+            <input className="input" type="password" placeholder="Nieuw wachtwoord"
+              value={next} onChange={e => setNext(e.target.value)} />
+            <input className="input" type="password" placeholder="Bevestig nieuw wachtwoord"
+              value={confirm} onChange={e => setConfirm(e.target.value)} />
+            {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-950/20 px-3 py-2 rounded-xl">{error}</p>}
+            <div className="flex gap-3 pt-2">
+              <button className="btn-ghost flex-1" onClick={onClose} disabled={loading}>Annuleren</button>
+              <button className="btn-primary flex-1" onClick={handleSave} disabled={!current || !next || !confirm || loading}>
+                {loading ? 'Opslaan…' : 'Opslaan'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 const STATUS = { WAITING: 'waiting', UPLOADING: 'uploading', DONE: 'done', ERROR: 'error' }
 
 function UploadModal({ onClose, onUploaded }) {
@@ -261,6 +313,7 @@ export default function Library() {
   const [search, setSearch]         = useState('')
   const [showUpload, setShowUpload] = useState(false)
   const [showAdmin, setShowAdmin]   = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const [menuOpen, setMenuOpen]     = useState(false)
   const [editBook, setEditBook]     = useState(null)
   const { user, logout } = useAuth()
@@ -346,6 +399,10 @@ export default function Library() {
                         </button>
                       </>
                     )}
+                    <button className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-parchment-50 dark:hover:bg-dark-surface transition"
+                      onClick={() => { setShowPassword(true); setMenuOpen(false) }}>
+                      🔑 Wachtwoord wijzigen
+                    </button>
                     <button className="w-full text-left px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition"
                       onClick={logout}>
                       Uitloggen
@@ -439,9 +496,10 @@ export default function Library() {
         )}
       </main>
 
-      {showUpload && <UploadModal onClose={() => setShowUpload(false)} onUploaded={fetchBooks} />}
-      {showAdmin  && <AdminPanel onClose={() => setShowAdmin(false)} />}
-      {editBook   && <EditModal book={editBook} onClose={() => setEditBook(null)} onSaved={fetchBooks} />}
+      {showUpload   && <UploadModal onClose={() => setShowUpload(false)} onUploaded={fetchBooks} />}
+      {showAdmin    && <AdminPanel onClose={() => setShowAdmin(false)} />}
+      {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
+      {editBook     && <EditModal book={editBook} onClose={() => setEditBook(null)} onSaved={fetchBooks} />}
     </div>
   )
 }
