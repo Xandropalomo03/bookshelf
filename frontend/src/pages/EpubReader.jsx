@@ -12,11 +12,11 @@ export default function EpubReader() {
   const bookRef      = useRef()
   const renditionRef = useRef()
 
-  const [progress, setProgress]   = useState(0)
-  const [bookInfo, setBookInfo]   = useState(null)
-  const [loading, setLoading]     = useState(true)
-  const [error, setError]         = useState(false)
-  const [showUI, setShowUI]       = useState(true)
+  const [progress, setProgress] = useState(0)
+  const [bookInfo, setBookInfo] = useState(null)
+  const [loading, setLoading]   = useState(true)
+  const [error, setError]       = useState(false)
+  const [showUI, setShowUI]     = useState(true)
   const uiTimer = useRef()
 
   const resetUI = useCallback(() => {
@@ -31,54 +31,55 @@ export default function EpubReader() {
     let cancelled = false
     const token = localStorage.getItem('token')
 
-    // Dynamic import to avoid SSR issues
     import('epubjs').then(({ default: Epub }) => {
       if (cancelled) return
       try {
-        bookRef.current = Epub(`/api/books/${bookId}/file`, {
+        bookRef.current = new Epub(`/api/books/${bookId}/file`, {
           requestHeaders: { Authorization: `Bearer ${token}` },
         })
 
+        // epubjs 0.4.x gebruikt renderTo met width/height opties
         renditionRef.current = bookRef.current.renderTo(viewerRef.current, {
-          width: '100%',
+          width:  '100%',
           height: '100%',
-          flow: 'paginated',
+          flow:   'paginated',
+          spread: 'none',
         })
 
-        // Themes
-        renditionRef.current.themes.register('dark', {
-          body: { background: '#1a1a2e', color: '#e2e8f0' },
+        renditionRef.current.themes.register('dark',  {
+          'body': { background: '#1a1a2e !important', color: '#e2e8f0 !important' },
+          'p':    { color: '#e2e8f0 !important' },
         })
         renditionRef.current.themes.register('light', {
-          body: { background: '#fdfaf4', color: '#1e293b' },
+          'body': { background: '#fdfaf4 !important', color: '#1e293b !important' },
         })
         renditionRef.current.themes.select(dark ? 'dark' : 'light')
 
-        // Load saved position
         axios.get(`/api/progress/${bookId}`).then(r => {
           if (cancelled) return
-          if (r.data.epub_cfi) {
-            renditionRef.current.display(r.data.epub_cfi).then(() => setLoading(false))
-          } else {
-            renditionRef.current.display().then(() => setLoading(false))
-          }
+          const display = r.data.epub_cfi
+            ? renditionRef.current.display(r.data.epub_cfi)
+            : renditionRef.current.display()
+          display.then(() => setLoading(false)).catch(() => setLoading(false))
         }).catch(() => {
-          renditionRef.current.display().then(() => setLoading(false))
+          renditionRef.current.display().then(() => setLoading(false)).catch(() => setLoading(false))
         })
 
         bookRef.current.ready.then(() => {
-          bookRef.current.locations.generate(1000)
+          bookRef.current.locations.generate(1000).catch(() => {})
         })
 
         renditionRef.current.on('relocated', (location) => {
-          const pct = Math.round((location.start.percentage || 0) * 100)
+          const pct = Math.round((location?.start?.percentage || 0) * 100)
           setProgress(pct)
-          const cfi = location.start.cfi
-          axios.post(`/api/progress/${bookId}`, {
-            current_page: pct,
-            total_pages: 100,
-            epub_cfi: cfi,
-          }).catch(() => {})
+          const cfi = location?.start?.cfi
+          if (cfi) {
+            axios.post(`/api/progress/${bookId}`, {
+              current_page: pct,
+              total_pages:  100,
+              epub_cfi:     cfi,
+            }).catch(() => {})
+          }
         })
 
         renditionRef.current.on('keyup', (e) => {
@@ -99,13 +100,12 @@ export default function EpubReader() {
     }
   }, [bookId])
 
-  // Sync theme
   useEffect(() => {
-    renditionRef.current?.themes.select(dark ? 'dark' : 'light')
+    try { renditionRef.current?.themes.select(dark ? 'dark' : 'light') } catch {}
   }, [dark])
 
-  const prev = () => renditionRef.current?.prev()
-  const next = () => renditionRef.current?.next()
+  const prev = () => { try { renditionRef.current?.prev() } catch {} }
+  const next = () => { try { renditionRef.current?.next() } catch {} }
 
   return (
     <div className="h-screen flex flex-col bg-parchment-100 dark:bg-dark-void"
@@ -136,7 +136,7 @@ export default function EpubReader() {
       {/* EPUB viewer */}
       <div className="flex-1 relative overflow-hidden">
         {loading && !error && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 z-10">
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 z-10 bg-parchment-50 dark:bg-dark-void">
             <div className="text-4xl mb-3 animate-pulse">📖</div>
             <p className="text-sm">EPUB laden…</p>
           </div>
