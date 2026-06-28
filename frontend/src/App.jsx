@@ -6,7 +6,6 @@ import Library from './pages/Library'
 import SeriesPage from './pages/SeriesPage'
 import StatsPage from './pages/StatsPage'
 import Reader from './pages/Reader'
-import EpubReader from './pages/EpubReader'
 
 function ProtectedRoute({ children }) {
   const { user } = useAuth()
@@ -17,13 +16,12 @@ function AppRoutes() {
   const { user } = useAuth()
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/"                  element={<ProtectedRoute><Library /></ProtectedRoute>} />
+      <Route path="/login"              element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/"                   element={<ProtectedRoute><Library /></ProtectedRoute>} />
       <Route path="/series/:seriesName" element={<ProtectedRoute><SeriesPage /></ProtectedRoute>} />
-      <Route path="/stats"             element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
-      <Route path="/read/:bookId"      element={<ProtectedRoute><Reader /></ProtectedRoute>} />
-      <Route path="/read-epub/:bookId" element={<ProtectedRoute><EpubReader /></ProtectedRoute>} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/stats"              element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
+      <Route path="/read/:bookId"       element={<ProtectedRoute><Reader /></ProtectedRoute>} />
+      <Route path="*"                   element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
