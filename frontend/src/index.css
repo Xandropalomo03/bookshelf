@@ -11,7 +11,7 @@
 
 @layer components {
   .glass {
-    @apply bg-white/80 dark:bg-dark-deep/80 backdrop-blur-xl;
+    @apply bg-white/80 dark:bg-dark-void/90 backdrop-blur-xl;
   }
   .card {
     @apply bg-white dark:bg-dark-card border border-parchment-200 dark:border-dark-border rounded-2xl;
@@ -23,7 +23,7 @@
            focus:outline-none focus:ring-2 focus:ring-ink-500/50 transition-all text-sm;
   }
   .btn-primary {
-    @apply px-4 py-2.5 bg-ink-600 hover:bg-ink-700 active:bg-ink-800
+    @apply px-4 py-2.5 bg-ink-600 hover:bg-ink-500 active:bg-ink-700
            text-white font-semibold rounded-xl transition-all text-sm
            disabled:opacity-50 disabled:cursor-not-allowed;
   }
@@ -34,13 +34,16 @@
   }
 }
 
+/* PDF viewer */
 .react-pdf__Page { display: flex !important; justify-content: center; }
 .react-pdf__Page__canvas { max-width: 100% !important; height: auto !important; }
 
+/* Scrollbar */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { @apply bg-slate-300 dark:bg-dark-border rounded-full; }
+::-webkit-scrollbar-thumb { background: #2a2440; border-radius: 99px; }
 
+/* Progress bar op book cover */
 .book-progress-bar {
   position: absolute; bottom: 0; left: 0; right: 0;
   height: 3px; background: rgba(0,0,0,0.25);
@@ -49,3 +52,22 @@
 .book-progress-bar-fill {
   height: 100%; background: rgba(255,255,255,0.85); transition: width 0.3s ease;
 }
+
+/* Lamp glow pulsatie (hero sectie) */
+@keyframes lampPulse {
+  0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+  50%       { opacity: 1;    transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* Hero progress bar animatie bij laden */
+@keyframes heroBarGrow {
+  from { width: 0; }
+}
+
+/* Series card hover glow */
+.series-glow-card { transition: transform 0.2s ease; }
+.series-glow-card:hover { transform: translateY(-5px); }
+.series-glow-card:hover .series-glow-inner {
+  box-shadow: 0 0 0 1.5px rgba(232,160,69,0.45), 0 20px 45px rgba(0,0,0,0.45);
+}
+.series-glow-inner { transition: box-shadow 0.2s ease; }

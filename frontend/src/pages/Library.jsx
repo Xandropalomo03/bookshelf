@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { useAuth } from '../contexts/AuthContext'
@@ -7,6 +7,7 @@ import AdminPanel from '../components/AdminPanel'
 import { BookCover } from '../components/Cover'
 import { BookCard, EditModal } from '../components/BookCard'
 
+// ── Wachtwoord modal ────────────────────────────────────────────────
 function ChangePasswordModal({ onClose }) {
   const [current, setCurrent] = useState('')
   const [next, setNext]       = useState('')
@@ -48,7 +49,8 @@ function ChangePasswordModal({ onClose }) {
             {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-950/20 px-3 py-2 rounded-xl">{error}</p>}
             <div className="flex gap-3 pt-2">
               <button className="btn-ghost flex-1" onClick={onClose} disabled={loading}>Annuleren</button>
-              <button className="btn-primary flex-1" onClick={handleSave} disabled={!current || !next || !confirm || loading}>
+              <button className="btn-primary flex-1" onClick={handleSave}
+                disabled={!current || !next || !confirm || loading}>
                 {loading ? 'Opslaan…' : 'Opslaan'}
               </button>
             </div>
@@ -59,40 +61,36 @@ function ChangePasswordModal({ onClose }) {
   )
 }
 
+// ── Upload modal ────────────────────────────────────────────────────
 const STATUS = { WAITING: 'waiting', UPLOADING: 'uploading', DONE: 'done', ERROR: 'error' }
 
 function UploadModal({ onClose, onUploaded }) {
-  const [entries, setEntries]         = useState([])
+  const [entries, setEntries]           = useState([])
   const [sharedSeries, setSharedSeries] = useState('')
-  const [dragOver, setDragOver]       = useState(false)
-  const [uploading, setUploading]     = useState(false)
+  const [dragOver, setDragOver]         = useState(false)
+  const [uploading, setUploading]       = useState(false)
 
   const addFiles = (files) => {
     const pdfs = Array.from(files).filter(f => f.name.toLowerCase().endsWith('.pdf'))
     if (!pdfs.length) return
     setEntries(prev => {
       const existing = new Set(prev.map(e => e.file.name))
-      const newEntries = pdfs
-        .filter(f => !existing.has(f.name))
-        .map(f => ({
-          file: f,
-          title: f.name.replace(/\.pdf$/i, ''),
-          series: sharedSeries,
-          volume: '',
-          status: STATUS.WAITING,
-          pct: 0,
-          error: '',
-        }))
-      return [...prev, ...newEntries]
+      return [
+        ...prev,
+        ...pdfs
+          .filter(f => !existing.has(f.name))
+          .map(f => ({
+            file: f, title: f.name.replace(/\.pdf$/i, ''),
+            series: sharedSeries, volume: '',
+            status: STATUS.WAITING, pct: 0, error: '',
+          })),
+      ]
     })
   }
 
-  const removeEntry = (idx) =>
-    setEntries(prev => prev.filter((_, i) => i !== idx))
-
+  const removeEntry = (idx) => setEntries(prev => prev.filter((_, i) => i !== idx))
   const updateEntry = (idx, field, value) =>
     setEntries(prev => prev.map((e, i) => i === idx ? { ...e, [field]: value } : e))
-
   const applySharedSeries = (val) => {
     setSharedSeries(val)
     setEntries(prev => prev.map(e => ({ ...e, series: val })))
@@ -137,11 +135,11 @@ function UploadModal({ onClose, onUploaded }) {
   const hasErrors    = entries.some(e => e.status === STATUS.ERROR)
   const pendingCount = entries.filter(e => e.status !== STATUS.DONE).length
 
-  const statusIcon = (status) => {
-    if (status === STATUS.DONE)      return <span className="text-emerald-500 text-lg">✓</span>
-    if (status === STATUS.ERROR)     return <span className="text-red-400 text-lg">✕</span>
-    if (status === STATUS.UPLOADING) return <span className="text-ink-400 text-sm animate-pulse">↑</span>
-    return <span className="text-slate-300 dark:text-dark-border text-lg">○</span>
+  const statusIcon = (s) => {
+    if (s === STATUS.DONE)      return <span className="text-emerald-500 text-lg">✓</span>
+    if (s === STATUS.ERROR)     return <span className="text-red-400 text-lg">✕</span>
+    if (s === STATUS.UPLOADING) return <span className="text-ink-400 text-sm animate-pulse">↑</span>
+    return <span className="text-dark-border text-lg">○</span>
   }
 
   return (
@@ -149,15 +147,15 @@ function UploadModal({ onClose, onUploaded }) {
       <div className="card w-full max-w-2xl shadow-2xl animate-slide-up flex flex-col max-h-[90vh]">
         <div className="flex items-center justify-between p-6 pb-4 flex-shrink-0">
           <div>
-            <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Boeken uploaden</h2>
+            <h2 className="font-display text-2xl font-medium text-slate-900 dark:text-white">Boeken uploaden</h2>
             {entries.length > 0 && (
-              <p className="text-sm text-slate-500 dark:text-dark-muted mt-0.5">
+              <p className="text-sm text-dark-muted mt-0.5">
                 {entries.length} bestand{entries.length !== 1 ? 'en' : ''} geselecteerd
               </p>
             )}
           </div>
           <button onClick={onClose} disabled={uploading}
-            className="w-8 h-8 rounded-lg hover:bg-parchment-100 dark:hover:bg-dark-surface flex items-center justify-center text-slate-500 transition disabled:opacity-40">
+            className="w-8 h-8 rounded-lg hover:bg-dark-surface flex items-center justify-center text-dark-muted transition disabled:opacity-40">
             ✕
           </button>
         </div>
@@ -166,8 +164,8 @@ function UploadModal({ onClose, onUploaded }) {
           <div
             className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
               dragOver
-                ? 'border-ink-500 bg-ink-50 dark:bg-ink-900/20'
-                : 'border-parchment-300 dark:border-dark-border hover:border-ink-400'
+                ? 'border-ink-500 bg-ink-500/5'
+                : 'border-dark-border hover:border-ink-600'
             }`}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
@@ -176,9 +174,10 @@ function UploadModal({ onClose, onUploaded }) {
           >
             <input id="multi-pdf-input" type="file" accept=".pdf" multiple className="hidden"
               onChange={e => addFiles(e.target.files)} />
-            <div className="text-3xl mb-1 opacity-40">📄</div>
-            <p className="text-sm text-slate-500 dark:text-dark-muted">
-              Sleep meerdere PDFs hier of <span className="text-ink-600 dark:text-ink-400 font-medium">klik om te bladeren</span>
+            <div className="text-3xl mb-1 opacity-30">📄</div>
+            <p className="text-sm text-dark-muted">
+              Sleep meerdere PDFs hier of{' '}
+              <span className="text-ink-500 font-medium">klik om te bladeren</span>
             </p>
           </div>
         </div>
@@ -186,7 +185,7 @@ function UploadModal({ onClose, onUploaded }) {
         {entries.length > 0 && (
           <>
             <div className="px-6 pt-4 flex-shrink-0">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-dark-muted mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-widest text-dark-muted mb-1.5">
                 Series (wordt op alle boeken toegepast)
               </label>
               <input className="input" placeholder="bv. Mushoku Tensei"
@@ -197,10 +196,10 @@ function UploadModal({ onClose, onUploaded }) {
                 <div key={entry.file.name}
                   className={`rounded-xl border p-3 transition-all ${
                     entry.status === STATUS.DONE
-                      ? 'border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/50 dark:bg-emerald-950/20'
+                      ? 'border-emerald-700/40 bg-emerald-950/20'
                       : entry.status === STATUS.ERROR
-                      ? 'border-red-200 dark:border-red-800/50 bg-red-50/50 dark:bg-red-950/20'
-                      : 'border-parchment-200 dark:border-dark-border bg-parchment-50/50 dark:bg-dark-surface/50'
+                      ? 'border-red-700/40 bg-red-950/20'
+                      : 'border-dark-border bg-dark-surface/50'
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -217,20 +216,21 @@ function UploadModal({ onClose, onUploaded }) {
                     </div>
                     {entry.status !== STATUS.UPLOADING && entry.status !== STATUS.DONE && (
                       <button onClick={() => removeEntry(idx)}
-                        className="flex-shrink-0 w-6 h-6 flex items-center justify-center text-slate-300 hover:text-red-400 dark:text-dark-muted dark:hover:text-red-400 transition mt-2">
+                        className="flex-shrink-0 w-6 h-6 flex items-center justify-center text-dark-muted hover:text-red-400 transition mt-2">
                         ✕
                       </button>
                     )}
                   </div>
                   {entry.status === STATUS.UPLOADING && (
                     <div className="mt-2 ml-9">
-                      <div className="h-1 bg-parchment-200 dark:bg-dark-border rounded-full overflow-hidden">
-                        <div className="h-full bg-ink-500 transition-all duration-200" style={{ width: `${entry.pct}%` }} />
+                      <div className="h-1 bg-dark-border rounded-full overflow-hidden">
+                        <div className="h-full bg-ink-500 transition-all duration-200"
+                          style={{ width: `${entry.pct}%` }} />
                       </div>
                     </div>
                   )}
                   {entry.status === STATUS.ERROR && (
-                    <p className="text-xs text-red-500 dark:text-red-400 mt-1.5 ml-9">{entry.error}</p>
+                    <p className="text-xs text-red-400 mt-1.5 ml-9">{entry.error}</p>
                   )}
                 </div>
               ))}
@@ -238,7 +238,7 @@ function UploadModal({ onClose, onUploaded }) {
           </>
         )}
 
-        <div className="p-6 pt-4 flex-shrink-0 border-t border-parchment-100 dark:border-dark-border">
+        <div className="p-6 pt-4 flex-shrink-0 border-t border-dark-border">
           {allDone ? (
             <button onClick={onClose} className="btn-primary w-full">✓ Klaar — venster sluiten</button>
           ) : (
@@ -259,46 +259,71 @@ function UploadModal({ onClose, onUploaded }) {
   )
 }
 
+// ── Series folder card ──────────────────────────────────────────────
 function SeriesFolderCard({ series, books, onClick }) {
-  const sorted = [...books].sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0))
+  const sorted  = [...books].sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0))
   const repBook = [...books].filter(b => b.last_read)
     .sort((a, b) => new Date(b.last_read) - new Date(a.last_read))[0] || sorted[0]
 
-  const totalPagesAll   = books.reduce((s, b) => s + (b.total_pages || 0), 0)
-  const currentPagesAll = books.reduce((s, b) => s + Math.min(b.current_page || 0, b.total_pages || 0), 0)
-  const pct = totalPagesAll > 0 ? Math.round((currentPagesAll / totalPagesAll) * 100) : 0
-  const finishedCount = books.filter(b => b.total_pages > 0 && (b.current_page || 0) >= b.total_pages).length
+  const totalPages   = books.reduce((s, b) => s + (b.total_pages || 0), 0)
+  const currentPages = books.reduce((s, b) => s + Math.min(b.current_page || 0, b.total_pages || 0), 0)
+  const pct = totalPages > 0 ? Math.round((currentPages / totalPages) * 100) : 0
+  const finishedCount = books.filter(b => b.finished).length
 
   return (
-    <div className="group cursor-pointer animate-fade-in" onClick={() => onClick(series)}>
+    <div className="series-glow-card cursor-pointer animate-fade-in" onClick={() => onClick(series)}>
       <div className="relative">
-        {books.length > 1 && (
-          <>
-            <div className="absolute inset-0 translate-x-2 translate-y-2 rotate-2 rounded-xl bg-slate-300/70 dark:bg-dark-border/70" />
-            <div className="absolute inset-0 translate-x-1 translate-y-1 rotate-1 rounded-xl bg-slate-300/90 dark:bg-dark-border/90" />
-          </>
+        {/* Gestapelde boeken effect */}
+        {books.length > 2 && (
+          <div className="absolute inset-0 translate-x-2.5 translate-y-2 rotate-2 rounded-xl"
+            style={{ background: '#2a2440' }} />
         )}
-        <div className="relative transition-all duration-200 group-hover:-translate-y-1.5 group-hover:shadow-2xl">
+        {books.length > 1 && (
+          <div className="absolute inset-0 translate-x-1.5 translate-y-1 rotate-1 rounded-xl"
+            style={{ background: '#231f32' }} />
+        )}
+
+        {/* Voorkant cover */}
+        <div className="series-glow-inner relative rounded-xl overflow-hidden"
+          style={{ aspectRatio: '2/3' }}>
           <BookCover book={repBook} />
-          <div className="absolute inset-0 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 bg-black/10">
+
+          {/* Hover overlay */}
+          <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-200 bg-black/50">
             <span className="bg-black/70 rounded-lg px-3 py-1.5 text-white text-xs font-semibold">Openen</span>
           </div>
-          <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[11px] font-bold px-2 py-1 rounded-lg">
-            {books.length} {books.length === 1 ? 'boek' : 'boeken'}
+
+          {/* Volume badge */}
+          <div className="absolute top-2 left-2 text-[11px] font-bold px-2 py-1 rounded-lg"
+            style={{ background: 'rgba(13,11,23,0.75)', backdropFilter: 'blur(4px)', color: '#ede9ff' }}>
+            {books.length} {books.length === 1 ? 'vol.' : 'vols.'}
           </div>
+
+          {/* Uitgelezen badge */}
+          {finishedCount > 0 && finishedCount === books.length && (
+            <div className="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-md"
+              style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399' }}>
+              ✓ Klaar
+            </div>
+          )}
         </div>
       </div>
-      <div className="mt-2 px-0.5">
-        <p className="font-display font-bold text-slate-800 dark:text-slate-100 truncate">{series}</p>
-        {totalPagesAll > 0 ? (
+
+      {/* Info onder cover */}
+      <div className="mt-2.5 px-0.5">
+        <p className="font-display font-medium text-slate-800 dark:text-slate-100 truncate text-[15px]">
+          {series}
+        </p>
+        {totalPages > 0 ? (
           <div className="flex items-center gap-2 mt-1">
-            <div className="flex-1 h-1 bg-slate-200 dark:bg-dark-border rounded-full overflow-hidden">
-              <div className="h-full bg-ink-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
+            <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: '#2a2440' }}>
+              <div className="h-full rounded-full transition-all"
+                style={{ width: `${pct}%`, background: 'linear-gradient(to right, #e8a045, #f5c27a)' }} />
             </div>
-            <span className="text-[11px] text-slate-400 dark:text-dark-muted">{pct}%</span>
+            <span className="text-[11px]" style={{ color: '#7a7499' }}>{pct}%</span>
           </div>
         ) : (
-          <p className="text-[11px] text-slate-400 dark:text-dark-muted mt-1">
+          <p className="text-[11px] mt-1" style={{ color: '#7a7499' }}>
             {finishedCount > 0 ? `${finishedCount}/${books.length} uitgelezen` : 'Nog niet begonnen'}
           </p>
         )}
@@ -307,18 +332,68 @@ function SeriesFolderCard({ series, books, onClick }) {
   )
 }
 
+// ── Library hoofdpagina ─────────────────────────────────────────────
 export default function Library() {
-  const [books, setBooks]           = useState([])
-  const [loading, setLoading]       = useState(true)
-  const [search, setSearch]         = useState('')
-  const [showUpload, setShowUpload] = useState(false)
-  const [showAdmin, setShowAdmin]   = useState(false)
+  const [books, setBooks]               = useState([])
+  const [loading, setLoading]           = useState(true)
+  const [search, setSearch]             = useState('')
+  const [showUpload, setShowUpload]     = useState(false)
+  const [showAdmin, setShowAdmin]       = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [menuOpen, setMenuOpen]     = useState(false)
-  const [editBook, setEditBook]     = useState(null)
+  const [menuOpen, setMenuOpen]         = useState(false)
+  const [editBook, setEditBook]         = useState(null)
+
+  const canvasRef = useRef()
   const { user, logout } = useAuth()
   const { dark, toggle } = useTheme()
   const navigate = useNavigate()
+
+  // Ambient particle animatie
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    let animId
+    let particles = []
+
+    const resize = () => {
+      canvas.width  = window.innerWidth
+      canvas.height = window.innerHeight
+    }
+    const makeParticle = () => ({
+      x:  Math.random() * canvas.width,
+      y:  Math.random() * canvas.height,
+      r:  Math.random() * 1.2 + 0.4,
+      vx: (Math.random() - 0.5) * 0.14,
+      vy: -(Math.random() * 0.2 + 0.05),
+      o:  Math.random() * 0.18 + 0.04,
+    })
+
+    resize()
+    particles = Array.from({ length: 55 }, makeParticle)
+
+    const step = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy
+        if (p.y < -4)              { p.y = canvas.height + 4; p.x = Math.random() * canvas.width }
+        if (p.x < -4)              p.x = canvas.width + 4
+        if (p.x > canvas.width + 4) p.x = -4
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(232,160,69,${p.o})`
+        ctx.fill()
+      }
+      animId = requestAnimationFrame(step)
+    }
+
+    step()
+    window.addEventListener('resize', resize)
+    return () => {
+      cancelAnimationFrame(animId)
+      window.removeEventListener('resize', resize)
+    }
+  }, [])
 
   const fetchBooks = async () => {
     try { const r = await axios.get('/api/books'); setBooks(r.data) }
@@ -326,6 +401,7 @@ export default function Library() {
   }
   useEffect(() => { fetchBooks() }, [])
 
+  // Groepeer per series
   const grouped = books.reduce((acc, b) => {
     const k = b.series?.trim() || 'Overige'
     if (!acc[k]) acc[k] = []
@@ -343,67 +419,113 @@ export default function Library() {
     ? books.filter(b => b.title.toLowerCase().includes(q) || (b.series || '').toLowerCase().includes(q))
     : []
 
-  const lastRead = [...books].filter(b => b.last_read)
+  const lastRead = [...books]
+    .filter(b => b.last_read)
     .sort((a, b) => new Date(b.last_read) - new Date(a.last_read))[0]
 
-  const goToSeries = (series) => navigate(`/series/${encodeURIComponent(series)}`)
+  // Snelle stats uit boeken
+  const totalBooks  = books.length
+  const finished    = books.filter(b => b.finished).length
+  const reading     = books.filter(b => (b.current_page || 0) > 1 && !b.finished).length
+
+  const heroPct = lastRead?.total_pages > 0
+    ? Math.round(((lastRead.current_page || 1) / lastRead.total_pages) * 100)
+    : 0
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen relative">
+      {/* Ambient particles — fixed achtergrond */}
+      <canvas
+        ref={canvasRef}
+        className="fixed inset-0 pointer-events-none z-0"
+        style={{ opacity: dark ? 0.35 : 0.12 }}
+      />
+
+      {/* ── Navbar ── */}
       <nav className="sticky top-0 z-40 glass border-b border-parchment-200 dark:border-dark-border">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
+          {/* Logo */}
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-2xl">📚</span>
-            <span className="font-display font-bold text-xl text-slate-900 dark:text-white hidden sm:block">Bookshelf</span>
+            <span className="text-xl">📚</span>
+            <span className="font-display font-medium text-xl text-slate-900 dark:text-white hidden sm:block tracking-tight">
+              Bookshelf
+            </span>
           </div>
+
+          {/* Zoekbalk */}
           <div className="flex-1 max-w-md mx-auto">
-            <input className="input py-2" placeholder="Zoek series of titel…"
-              value={search} onChange={e => setSearch(e.target.value)} />
+            <input
+              className="input py-2"
+              placeholder="Zoek series of titel…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
+
+          {/* Rechts */}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
             <button onClick={toggle}
-              className="p-2 rounded-xl hover:bg-parchment-100 dark:hover:bg-dark-surface transition text-lg">
+              className="p-2 rounded-xl hover:bg-parchment-100 dark:hover:bg-dark-surface transition text-lg"
+              title="Thema wisselen">
               {dark ? '☀️' : '🌙'}
             </button>
             <button onClick={() => navigate('/stats')}
-              className="p-2 rounded-xl hover:bg-parchment-100 dark:hover:bg-dark-surface transition text-lg" title="Statistieken">
+              className="p-2 rounded-xl hover:bg-parchment-100 dark:hover:bg-dark-surface transition text-lg"
+              title="Statistieken">
               📊
             </button>
             {user?.is_admin && (
-              <button onClick={() => setShowUpload(true)} className="btn-primary hidden sm:flex items-center gap-1.5">
+              <button onClick={() => setShowUpload(true)}
+                className="btn-primary hidden sm:flex items-center gap-1.5 ml-1">
                 <span>+</span> Upload
               </button>
             )}
-            <div className="relative">
-              <button onClick={() => setMenuOpen(v => !v)}
-                className="w-9 h-9 rounded-xl bg-ink-100 dark:bg-ink-900/40 text-ink-700 dark:text-ink-300 font-bold text-sm flex items-center justify-center hover:bg-ink-200 dark:hover:bg-ink-800/60 transition">
+
+            {/* Avatar menu */}
+            <div className="relative ml-1">
+              <button
+                onClick={() => setMenuOpen(v => !v)}
+                className="w-9 h-9 rounded-xl font-bold text-sm flex items-center justify-center transition"
+                style={{
+                  background: 'rgba(232,160,69,0.12)',
+                  border: '1px solid rgba(232,160,69,0.35)',
+                  color: '#e8a045',
+                }}
+              >
                 {user?.username?.[0]?.toUpperCase()}
               </button>
+
               {menuOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-                  <div className="absolute right-0 top-11 z-50 card shadow-xl min-w-[190px] py-1 animate-slide-up">
-                    <div className="px-4 py-2.5 border-b border-parchment-100 dark:border-dark-border">
+                  <div className="absolute right-0 top-11 z-50 card shadow-2xl min-w-[200px] py-1 animate-slide-up">
+                    <div className="px-4 py-2.5 border-b border-dark-border">
                       <p className="font-semibold text-sm text-slate-900 dark:text-white">{user?.username}</p>
-                      {user?.is_admin && <p className="text-xs text-ink-600 dark:text-ink-400 mt-0.5">Administrator</p>}
+                      {user?.is_admin && (
+                        <p className="text-xs mt-0.5" style={{ color: '#e8a045' }}>Administrator</p>
+                      )}
                     </div>
                     {user?.is_admin && (
                       <>
-                        <button className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-parchment-50 dark:hover:bg-dark-surface transition"
+                        <button
+                          className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-dark-surface transition"
                           onClick={() => { setShowAdmin(true); setMenuOpen(false) }}>
                           👥 Gebruikers beheren
                         </button>
-                        <button className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-parchment-50 dark:hover:bg-dark-surface transition sm:hidden"
+                        <button
+                          className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-dark-surface transition sm:hidden"
                           onClick={() => { setShowUpload(true); setMenuOpen(false) }}>
                           📤 Boeken uploaden
                         </button>
                       </>
                     )}
-                    <button className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-parchment-50 dark:hover:bg-dark-surface transition"
+                    <button
+                      className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-dark-surface transition"
                       onClick={() => { setShowPassword(true); setMenuOpen(false) }}>
                       🔑 Wachtwoord wijzigen
                     </button>
-                    <button className="w-full text-left px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition"
+                    <button
+                      className="w-full text-left px-4 py-2.5 text-sm text-red-400 hover:bg-red-950/20 transition"
                       onClick={logout}>
                       Uitloggen
                     </button>
@@ -415,57 +537,178 @@ export default function Library() {
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        {lastRead && !search && (
-          <div className="card p-4 mb-8 flex items-center gap-4 cursor-pointer hover:shadow-md transition group animate-fade-in"
-            onClick={() => navigate(`/read/${lastRead.id}`)}>
-            <div className="w-12 h-16 flex-shrink-0 rounded-lg overflow-hidden shadow">
-              <BookCover book={lastRead} />
+      {/* ── Inhoud ── */}
+      <main className="relative z-10 max-w-7xl mx-auto px-4 py-8">
+
+        {/* ── Hero: Doorgaan met lezen ── */}
+        {lastRead && !q && (
+          <div
+            className="relative overflow-hidden rounded-2xl mb-8 animate-fade-in"
+            style={{
+              background: '#1c1829',
+              border: '1px solid #2a2440',
+            }}
+          >
+            {/* Brede achtergrondgloed links (richting cover) */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: 'radial-gradient(ellipse 55% 80% at 18% 50%, rgba(232,160,69,0.13) 0%, transparent 65%)',
+              }}
+            />
+
+            <div className="relative flex items-center gap-6 sm:gap-10 p-6 sm:p-8">
+              {/* Cover met lamp glow */}
+              <div className="relative flex-shrink-0">
+                {/* Lamp glow cirkel achter de cover */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    width: '170px', height: '210px',
+                    top: '50%', left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    background: 'radial-gradient(ellipse at 50% 55%, rgba(232,160,69,0.28) 0%, rgba(232,160,69,0.06) 50%, transparent 70%)',
+                    borderRadius: '50%',
+                    animation: 'lampPulse 4s ease-in-out infinite',
+                    pointerEvents: 'none',
+                  }}
+                />
+                {/* Cover zelf */}
+                <div
+                  className="relative z-10 rounded-xl overflow-hidden shadow-2xl"
+                  style={{ width: '96px', height: '144px' }}
+                >
+                  <BookCover book={lastRead} />
+                </div>
+              </div>
+
+              {/* Info sectie */}
+              <div className="flex-1 min-w-0">
+                {/* Eyebrow */}
+                <div
+                  className="flex items-center gap-2 mb-2"
+                  style={{ color: '#e8a045', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}
+                >
+                  <span style={{ width: '20px', height: '1px', background: '#e8a045', display: 'inline-block' }} />
+                  Doorgaan met lezen
+                </div>
+
+                {/* Serie + volume */}
+                <h2
+                  className="font-display truncate"
+                  style={{ fontSize: '1.75rem', fontWeight: 500, color: '#ede9ff', lineHeight: 1.15, marginBottom: '0.2rem' }}
+                >
+                  {lastRead.series || lastRead.title}
+                </h2>
+                <p style={{ fontSize: '0.875rem', color: '#7a7499', marginBottom: '1.25rem' }} className="truncate">
+                  {lastRead.title}
+                </p>
+
+                {/* Voortgang */}
+                {lastRead.total_pages > 0 && (
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <div className="flex justify-between" style={{ fontSize: '0.75rem', marginBottom: '0.45rem' }}>
+                      <span style={{ color: '#7a7499' }}>
+                        Pagina {lastRead.current_page || 1} van {lastRead.total_pages}
+                      </span>
+                      <span style={{ color: '#f5c27a', fontWeight: 600 }}>{heroPct}%</span>
+                    </div>
+                    <div style={{ height: '3px', background: '#2a2440', borderRadius: '99px', overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${heroPct}%`,
+                          background: 'linear-gradient(to right, #e8a045, #f5c27a)',
+                          borderRadius: '99px',
+                          animation: 'heroBarGrow 0.8s ease-out',
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* CTA */}
+                <button
+                  onClick={() => navigate(`/read/${lastRead.id}`)}
+                  className="inline-flex items-center gap-2 font-semibold rounded-xl transition-all"
+                  style={{
+                    background: '#e8a045', color: '#0d0b17',
+                    padding: '0.55rem 1.3rem', fontSize: '0.875rem',
+                    border: 'none', cursor: 'pointer',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.background = '#f5c27a'; e.currentTarget.style.transform = 'translateY(-1px)' }}
+                  onMouseLeave={e => { e.currentTarget.style.background = '#e8a045'; e.currentTarget.style.transform = 'none' }}
+                >
+                  Ga verder
+                  <span style={{ transition: 'transform 0.2s' }}>→</span>
+                </button>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-ink-600 dark:text-ink-400 mb-0.5">Doorgaan met lezen</p>
-              <p className="font-semibold text-slate-900 dark:text-white truncate">{lastRead.title}</p>
-              <p className="text-xs text-slate-500 dark:text-dark-muted mt-0.5">
-                Pagina {lastRead.current_page || 1}{lastRead.total_pages > 0 ? ` van ${lastRead.total_pages}` : ''}
-              </p>
-            </div>
-            <span className="text-xl text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
           </div>
         )}
 
+        {/* ── Stats strip ── */}
+        {!q && totalBooks > 0 && (
+          <div className="flex flex-wrap gap-3 mb-8 animate-fade-in">
+            {[
+              { val: totalBooks,  lbl: 'volumes totaal' },
+              { val: reading,     lbl: 'bezig met lezen' },
+              { val: finished,    lbl: 'uitgelezen' },
+              { val: seriesNames.length, lbl: seriesNames.length === 1 ? 'reeks' : 'reeksen' },
+            ].map(({ val, lbl }) => (
+              <div
+                key={lbl}
+                className="flex items-center gap-2.5 rounded-xl px-4 py-2.5"
+                style={{ background: '#1c1829', border: '1px solid #2a2440' }}
+              >
+                <span style={{ fontSize: '1rem', fontWeight: 600, color: '#ede9ff' }}>{val}</span>
+                <span style={{ fontSize: '0.7rem', color: '#7a7499', letterSpacing: '0.04em' }}>{lbl}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ── Bibliotheek inhoud ── */}
         {loading ? (
-          <div className="text-center py-24 text-slate-400">
+          <div className="text-center py-24" style={{ color: '#7a7499' }}>
             <div className="text-4xl mb-3 animate-pulse">📚</div>
             <p>Bibliotheek laden…</p>
           </div>
+
         ) : books.length === 0 ? (
           <div className="text-center py-24">
             <div className="text-5xl mb-4">📖</div>
             <p className="text-xl font-semibold text-slate-700 dark:text-slate-300">Bibliotheek is leeg</p>
             {user?.is_admin && (
-              <button className="btn-primary mt-4" onClick={() => setShowUpload(true)}>Upload je eerste boek</button>
+              <button className="btn-primary mt-5" onClick={() => setShowUpload(true)}>
+                Upload je eerste boek
+              </button>
             )}
           </div>
+
         ) : q ? (
+          // Zoekresultaten
           searchResults.length === 0 ? (
             <div className="text-center py-24">
               <div className="text-5xl mb-4">🔍</div>
-              <p className="text-xl font-semibold text-slate-700 dark:text-slate-300">Geen resultaten voor "{search}"</p>
+              <p className="text-xl font-semibold text-slate-700 dark:text-slate-300">
+                Geen resultaten voor &ldquo;{search}&rdquo;
+              </p>
             </div>
           ) : (
             <section className="animate-fade-in">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-1 h-6 bg-ink-600 rounded-full" />
-                <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">Zoekresultaten</h2>
-                <span className="text-sm text-slate-400 dark:text-dark-muted">{searchResults.length} gevonden</span>
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-0.5 h-5 rounded-full" style={{ background: '#e8a045' }} />
+                <h2 className="font-display font-medium text-xl text-slate-900 dark:text-white">
+                  Zoekresultaten
+                </h2>
+                <span style={{ fontSize: '0.8rem', color: '#7a7499' }}>{searchResults.length} gevonden</span>
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-4">
                 {searchResults.map(book => (
                   <BookCard
-                    key={book.id}
-                    book={book}
-                    isAdmin={user?.is_admin}
-                    refreshKey={book.cover_page}
+                    key={book.id} book={book}
+                    isAdmin={user?.is_admin} refreshKey={book.cover_page}
                     onClick={id => navigate(`/read/${id}`)}
                     onEdit={setEditBook}
                   />
@@ -473,12 +716,16 @@ export default function Library() {
               </div>
             </section>
           )
+
         ) : (
+          // Normale bibliotheek view — series folders
           <section className="animate-fade-in">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-1 h-6 bg-ink-600 rounded-full" />
-              <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">Jouw series</h2>
-              <span className="text-sm text-slate-400 dark:text-dark-muted">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-0.5 h-5 rounded-full" style={{ background: '#e8a045' }} />
+              <h2 className="font-display font-medium text-xl text-slate-900 dark:text-white">
+                Jouw reeksen
+              </h2>
+              <span style={{ fontSize: '0.8rem', color: '#7a7499' }}>
                 {seriesNames.length} {seriesNames.length === 1 ? 'reeks' : 'reeksen'}
               </span>
             </div>
@@ -488,7 +735,7 @@ export default function Library() {
                   key={series}
                   series={series}
                   books={grouped[series]}
-                  onClick={goToSeries}
+                  onClick={series => navigate(`/series/${encodeURIComponent(series)}`)}
                 />
               ))}
             </div>
@@ -496,8 +743,9 @@ export default function Library() {
         )}
       </main>
 
+      {/* Modals */}
       {showUpload   && <UploadModal onClose={() => setShowUpload(false)} onUploaded={fetchBooks} />}
-      {showAdmin    && <AdminPanel onClose={() => setShowAdmin(false)} />}
+      {showAdmin    && <AdminPanel  onClose={() => setShowAdmin(false)} />}
       {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
       {editBook     && <EditModal book={editBook} onClose={() => setEditBook(null)} onSaved={fetchBooks} />}
     </div>
