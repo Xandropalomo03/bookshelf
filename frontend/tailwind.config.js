@@ -5,26 +5,43 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Crimson Pro"', 'Georgia', 'serif'],
+        display: ['"EB Garamond"', 'Georgia', 'serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // Amber/candlelight — vervangt het oude violet
         ink: {
-          100: '#ede9fe', 200: '#ddd6fe', 300: '#c4b5fd',
-          400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed',
-          700: '#6d28d9', 800: '#5b21b6', 900: '#4c1d95',
+          50:  '#fef9ee',
+          100: '#fef3e2',
+          200: '#fde2b0',
+          300: '#fbc662',
+          400: '#f5a832',
+          500: '#e8a045',
+          600: '#c97d2a',
+          700: '#a05f1a',
+          800: '#7a450f',
+          900: '#4a2a07',
         },
         parchment: {
-          50: '#fdfaf4', 100: '#faf4e8', 200: '#f5eacc',
-          300: '#edda9f', 400: '#e3c56d', 500: '#d4a843',
+          50:  '#fdfaf4',
+          100: '#faf4e8',
+          200: '#f5eacc',
+          300: '#edda9f',
+          400: '#e3c56d',
+          500: '#d4a843',
         },
+        // Donker palet — iets warmer en meer paars-getint
         dark: {
-          void: '#0a0912', deep: '#100e1d', surface: '#18152b',
-          card: '#1f1c31', border: '#2c2844', muted: '#6b6888',
+          void:    '#0d0b17',
+          deep:    '#14111f',
+          surface: '#1c1829',
+          card:    '#231f32',
+          border:  '#2a2440',
+          muted:   '#7a7499',
         },
       },
       animation: {
-        'fade-in': 'fadeIn 0.25s ease',
+        'fade-in':  'fadeIn 0.25s ease',
         'slide-up': 'slideUp 0.25s ease',
       },
       keyframes: {
