@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import init_db, get_db
 from auth import hash_password
-from routers import auth_router, books_router, progress_router, users_router, stats_router, notes_router
+from routers import auth_router, books_router, progress_router, users_router, stats_router, notes_router, backup_router
 
 app = FastAPI(title="Bookshelf", docs_url="/api/docs")
 
@@ -24,6 +24,7 @@ app.include_router(progress_router.router, prefix="/api/progress", tags=["progre
 app.include_router(users_router.router,    prefix="/api/users",    tags=["users"])
 app.include_router(stats_router.router,    prefix="/api/stats",    tags=["stats"])
 app.include_router(notes_router.router,    prefix="/api/notes",    tags=["notes"])
+app.include_router(backup_router.router,   prefix="/api/backup",   tags=["backup"])
 
 
 @app.on_event("startup")
