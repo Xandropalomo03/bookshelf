@@ -75,7 +75,6 @@ def init_db():
         );
     """)
 
-    # Migraties voor bestaande databases
     def add_col(table, col, definition):
         cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
         if col not in cols:
