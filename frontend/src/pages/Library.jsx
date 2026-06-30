@@ -273,7 +273,6 @@ function SeriesFolderCard({ series, books, onClick }) {
   return (
     <div className="series-glow-card cursor-pointer animate-fade-in" onClick={() => onClick(series)}>
       <div className="relative">
-        {/* Gestapelde boeken effect */}
         {books.length > 2 && (
           <div className="absolute inset-0 translate-x-2.5 translate-y-2 rotate-2 rounded-xl"
             style={{ background: '#2a2440' }} />
@@ -283,23 +282,19 @@ function SeriesFolderCard({ series, books, onClick }) {
             style={{ background: '#231f32' }} />
         )}
 
-        {/* Voorkant cover */}
         <div className="series-glow-inner relative rounded-xl overflow-hidden"
           style={{ aspectRatio: '2/3' }}>
           <BookCover book={repBook} />
 
-          {/* Hover overlay */}
           <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-200 bg-black/50">
             <span className="bg-black/70 rounded-lg px-3 py-1.5 text-white text-xs font-semibold">Openen</span>
           </div>
 
-          {/* Volume badge */}
           <div className="absolute top-2 left-2 text-[11px] font-bold px-2 py-1 rounded-lg"
             style={{ background: 'rgba(13,11,23,0.75)', backdropFilter: 'blur(4px)', color: '#ede9ff' }}>
             {books.length} {books.length === 1 ? 'vol.' : 'vols.'}
           </div>
 
-          {/* Uitgelezen badge */}
           {finishedCount > 0 && finishedCount === books.length && (
             <div className="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-md"
               style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399' }}>
@@ -309,7 +304,6 @@ function SeriesFolderCard({ series, books, onClick }) {
         </div>
       </div>
 
-      {/* Info onder cover */}
       <div className="mt-2.5 px-0.5">
         <p className="font-display font-medium text-slate-800 dark:text-slate-100 truncate text-[15px]">
           {series}
@@ -400,6 +394,26 @@ export default function Library() {
     finally { setLoading(false) }
   }
   useEffect(() => { fetchBooks() }, [])
+
+  // Backup downloaden
+  const handleBackupDownload = async () => {
+    try {
+      const r = await axios.get('/api/backup/export', { responseType: 'blob' })
+      const url = URL.createObjectURL(r.data)
+      const a = document.createElement('a')
+      const disposition = r.headers['content-disposition'] || ''
+      const match = disposition.match(/filename="?([^"]+)"?/)
+      a.href = url
+      a.download = match ? match[1] : 'bookshelf_backup.zip'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      alert('Backup downloaden mislukt')
+    }
+    setMenuOpen(false)
+  }
 
   // Groepeer per series
   const grouped = books.reduce((acc, b) => {
@@ -513,6 +527,11 @@ export default function Library() {
                           👥 Gebruikers beheren
                         </button>
                         <button
+                          className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-dark-surface transition"
+                          onClick={handleBackupDownload}>
+                          💾 Backup downloaden
+                        </button>
+                        <button
                           className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-dark-surface transition sm:hidden"
                           onClick={() => { setShowUpload(true); setMenuOpen(false) }}>
                           📤 Boeken uploaden
@@ -549,7 +568,6 @@ export default function Library() {
               border: '1px solid #2a2440',
             }}
           >
-            {/* Brede achtergrondgloed links (richting cover) */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
@@ -558,9 +576,7 @@ export default function Library() {
             />
 
             <div className="relative flex items-center gap-6 sm:gap-10 p-6 sm:p-8">
-              {/* Cover met lamp glow */}
               <div className="relative flex-shrink-0">
-                {/* Lamp glow cirkel achter de cover */}
                 <div
                   style={{
                     position: 'absolute',
@@ -573,7 +589,6 @@ export default function Library() {
                     pointerEvents: 'none',
                   }}
                 />
-                {/* Cover zelf */}
                 <div
                   className="relative z-10 rounded-xl overflow-hidden shadow-2xl"
                   style={{ width: '96px', height: '144px' }}
@@ -582,9 +597,7 @@ export default function Library() {
                 </div>
               </div>
 
-              {/* Info sectie */}
               <div className="flex-1 min-w-0">
-                {/* Eyebrow */}
                 <div
                   className="flex items-center gap-2 mb-2"
                   style={{ color: '#e8a045', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}
@@ -593,7 +606,6 @@ export default function Library() {
                   Doorgaan met lezen
                 </div>
 
-                {/* Serie + volume */}
                 <h2
                   className="font-display truncate"
                   style={{ fontSize: '1.75rem', fontWeight: 500, color: '#ede9ff', lineHeight: 1.15, marginBottom: '0.2rem' }}
@@ -604,7 +616,6 @@ export default function Library() {
                   {lastRead.title}
                 </p>
 
-                {/* Voortgang */}
                 {lastRead.total_pages > 0 && (
                   <div style={{ marginBottom: '1.25rem' }}>
                     <div className="flex justify-between" style={{ fontSize: '0.75rem', marginBottom: '0.45rem' }}>
@@ -627,7 +638,6 @@ export default function Library() {
                   </div>
                 )}
 
-                {/* CTA */}
                 <button
                   onClick={() => navigate(`/read/${lastRead.id}`)}
                   className="inline-flex items-center gap-2 font-semibold rounded-xl transition-all"
@@ -687,7 +697,6 @@ export default function Library() {
           </div>
 
         ) : q ? (
-          // Zoekresultaten
           searchResults.length === 0 ? (
             <div className="text-center py-24">
               <div className="text-5xl mb-4">🔍</div>
@@ -718,7 +727,6 @@ export default function Library() {
           )
 
         ) : (
-          // Normale bibliotheek view — series folders
           <section className="animate-fade-in">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-0.5 h-5 rounded-full" style={{ background: '#e8a045' }} />
