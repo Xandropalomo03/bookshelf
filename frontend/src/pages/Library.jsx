@@ -61,6 +61,82 @@ function ChangePasswordModal({ onClose }) {
   )
 }
 
+// ── Restore backup modal ────────────────────────────────────────────
+function RestoreBackupModal({ onClose }) {
+  const [file, setFile]               = useState(null)
+  const [confirmText, setConfirmText] = useState('')
+  const [uploading, setUploading]     = useState(false)
+  const [error, setError]             = useState('')
+  const [done, setDone]               = useState(false)
+
+  const handleRestore = async () => {
+    if (!file || confirmText !== 'RESTORE') return
+    setUploading(true); setError('')
+    const form = new FormData()
+    form.append('file', file)
+    try {
+      await axios.post('/api/backup/restore', form)
+      setDone(true)
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Herstellen mislukt')
+      setUploading(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in">
+      <div className="card w-full max-w-sm p-6 shadow-2xl animate-slide-up">
+        {done ? (
+          <div className="text-center py-4">
+            <div className="text-4xl mb-2 animate-pulse">🔄</div>
+            <p className="font-semibold text-slate-900 dark:text-white mb-1">Backup wordt hersteld</p>
+            <p className="text-sm text-dark-muted">
+              De server herstart automatisch. Ververs deze pagina over 15 seconden.
+            </p>
+          </div>
+        ) : (
+          <>
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white mb-2">Backup herstellen</h2>
+            <p className="text-sm text-red-400 bg-red-950/20 border border-red-900/40 rounded-xl px-3 py-2.5 mb-4">
+              ⚠️ Dit overschrijft <strong>alle huidige data</strong> — gebruikers, boeken, voortgang en notities.
+              Dit kan niet ongedaan gemaakt worden.
+            </p>
+
+            <input
+              type="file" accept=".zip"
+              onChange={e => setFile(e.target.files[0] || null)}
+              className="input mb-3"
+            />
+
+            <label className="block text-xs font-semibold uppercase tracking-widest text-dark-muted mb-1.5">
+              Typ <span className="text-red-400">RESTORE</span> om te bevestigen
+            </label>
+            <input
+              className="input mb-4"
+              value={confirmText}
+              onChange={e => setConfirmText(e.target.value)}
+              placeholder="RESTORE"
+            />
+
+            {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-950/20 px-3 py-2 rounded-xl mb-3">{error}</p>}
+
+            <div className="flex gap-3">
+              <button className="btn-ghost flex-1" onClick={onClose} disabled={uploading}>Annuleren</button>
+              <button
+                className="flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm bg-red-600 hover:bg-red-700 text-white transition disabled:opacity-40"
+                onClick={handleRestore}
+                disabled={!file || confirmText !== 'RESTORE' || uploading}
+              >
+                {uploading ? 'Herstellen…' : 'Herstel backup'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ── Upload modal ────────────────────────────────────────────────────
 const STATUS = { WAITING: 'waiting', UPLOADING: 'uploading', DONE: 'done', ERROR: 'error' }
 
@@ -334,6 +410,7 @@ export default function Library() {
   const [showUpload, setShowUpload]     = useState(false)
   const [showAdmin, setShowAdmin]       = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [showRestore, setShowRestore]   = useState(false)
   const [menuOpen, setMenuOpen]         = useState(false)
   const [editBook, setEditBook]         = useState(null)
 
@@ -530,6 +607,11 @@ export default function Library() {
                           className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-dark-surface transition"
                           onClick={handleBackupDownload}>
                           💾 Backup downloaden
+                        </button>
+                        <button
+                          className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-dark-surface transition"
+                          onClick={() => { setShowRestore(true); setMenuOpen(false) }}>
+                          ♻️ Backup herstellen
                         </button>
                         <button
                           className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-dark-surface transition sm:hidden"
@@ -755,6 +837,7 @@ export default function Library() {
       {showUpload   && <UploadModal onClose={() => setShowUpload(false)} onUploaded={fetchBooks} />}
       {showAdmin    && <AdminPanel  onClose={() => setShowAdmin(false)} />}
       {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
+      {showRestore  && <RestoreBackupModal onClose={() => setShowRestore(false)} />}
       {editBook     && <EditModal book={editBook} onClose={() => setEditBook(null)} onSaved={fetchBooks} />}
     </div>
   )
