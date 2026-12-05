@@ -2,21 +2,12 @@ import os
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from fastapi.middleware.cors import CORSMiddleware
 
 from database import init_db, get_db
 from auth import hash_password
 from routers import auth_router, books_router, progress_router, users_router, stats_router, notes_router, backup_router
 
 app = FastAPI(title="Bookshelf", docs_url="/api/docs")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 app.include_router(auth_router.router,     prefix="/api/auth",     tags=["auth"])
 app.include_router(books_router.router,    prefix="/api/books",    tags=["books"])
@@ -31,10 +22,12 @@ app.include_router(backup_router.router,   prefix="/api/backup",   tags=["backup
 async def startup():
     init_db()
     admin_user = os.getenv("ADMIN_USERNAME", "admin")
-    admin_pass = os.getenv("ADMIN_PASSWORD", "changeme")
+    admin_pass = os.getenv("ADMIN_PASSWORD")
     db = get_db()
     existing = db.execute("SELECT id FROM users WHERE username=?", (admin_user,)).fetchone()
     if not existing:
+        if not admin_pass or len(admin_pass) < 8:
+            raise RuntimeError("ADMIN_PASSWORD (min 8 tekens) moet in .env staan")
         db.execute(
             "INSERT INTO users (username, password_hash, is_admin) VALUES (?,?,1)",
             (admin_user, hash_password(admin_pass)),
@@ -44,13 +37,14 @@ async def startup():
     db.close()
 
 
-STATIC_DIR = "static"
+STATIC_DIR = os.path.realpath("static")
 if os.path.exists(STATIC_DIR):
     app.mount("/assets", StaticFiles(directory=f"{STATIC_DIR}/assets"), name="assets")
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str):
-        candidate = os.path.join(STATIC_DIR, full_path)
-        if full_path and os.path.isfile(candidate):
+        candidate = os.path.realpath(os.path.join(STATIC_DIR, full_path))
+        # blokkeert path traversal (bv. /..%2fdata/bookshelf.db)
+        if full_path and candidate.startswith(STATIC_DIR + os.sep) and os.path.isfile(candidate):
             return FileResponse(candidate)
         return FileResponse(f"{STATIC_DIR}/index.html")

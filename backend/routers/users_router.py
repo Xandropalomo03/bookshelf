@@ -39,8 +39,8 @@ async def create_user(data: CreateUser, current_user=Depends(get_current_user)):
         raise HTTPException(403)
     if len(data.username.strip()) < 2:
         raise HTTPException(400, "Username min 2 tekens")
-    if len(data.password) < 4:
-        raise HTTPException(400, "Wachtwoord min 4 tekens")
+    if len(data.password) < 8:
+        raise HTTPException(400, "Wachtwoord min 8 tekens")
     db = get_db()
     try:
         db.execute(
@@ -75,9 +75,9 @@ async def change_password(data: ChangePassword, current_user=Depends(get_current
     if not verify_password(data.current_password, user["password_hash"]):
         db.close()
         raise HTTPException(400, "Huidig wachtwoord is incorrect")
-    if len(data.new_password) < 4:
+    if len(data.new_password) < 8:
         db.close()
-        raise HTTPException(400, "Nieuw wachtwoord min 4 tekens")
+        raise HTTPException(400, "Nieuw wachtwoord min 8 tekens")
     db.execute(
         "UPDATE users SET password_hash=? WHERE id=?",
         (hash_password(data.new_password), current_user["id"]),
