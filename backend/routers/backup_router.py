@@ -4,6 +4,7 @@ import tempfile
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from .auth_router import get_current_user
 from database import DB_PATH
 
@@ -51,4 +52,5 @@ async def export_backup(current_user=Depends(get_current_user)):
         zip_path,
         media_type="application/zip",
         filename=f"bookshelf_backup_{timestamp}.zip",
+        background=BackgroundTask(os.remove, zip_path),
     )
