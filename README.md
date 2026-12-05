@@ -168,9 +168,9 @@ Bij de eerste opstart wordt automatisch een admin account aangemaakt met de cred
 
 | Variabele | Beschrijving | Standaard |
 |-----------|-------------|-----------|
-| `SECRET_KEY` | JWT signing key — **verander dit altijd!** | `dev-secret` |
+| `SECRET_KEY` | JWT signing key, min. 32 tekens (`openssl rand -hex 32`) | verplicht |
 | `ADMIN_USERNAME` | Gebruikersnaam van het eerste admin account | `admin` |
-| `ADMIN_PASSWORD` | Wachtwoord van het eerste admin account | `changeme` |
+| `ADMIN_PASSWORD` | Wachtwoord van het eerste admin account, min. 8 tekens | verplicht |
 
 ### Traefik domein aanpassen
 

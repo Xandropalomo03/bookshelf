@@ -3,7 +3,9 @@ import bcrypt
 from datetime import datetime, timedelta, timezone
 import jwt
 
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-please-change-in-production")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY or len(SECRET_KEY) < 32:
+    raise RuntimeError("SECRET_KEY (min 32 tekens) moet in .env staan — genereer met: openssl rand -hex 32")
 ALGORITHM = "HS256"
 TOKEN_EXPIRE_HOURS = 24 * 30  # 30 dagen
 

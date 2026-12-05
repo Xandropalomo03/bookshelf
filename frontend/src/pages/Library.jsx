@@ -18,7 +18,7 @@ function ChangePasswordModal({ onClose }) {
 
   const handleSave = async () => {
     if (next !== confirm) { setError('Wachtwoorden komen niet overeen'); return }
-    if (next.length < 4)  { setError('Nieuw wachtwoord min 4 tekens'); return }
+    if (next.length < 8)  { setError('Nieuw wachtwoord min 8 tekens'); return }
     setLoading(true); setError('')
     try {
       await axios.put('/api/users/me/password', { current_password: current, new_password: next })
@@ -188,7 +188,7 @@ function UploadModal({ onClose, onUploaded }) {
               <label className="block text-xs font-semibold uppercase tracking-widest text-dark-muted mb-1.5">
                 Series (wordt op alle boeken toegepast)
               </label>
-              <input className="input" placeholder="bv. Mushoku Tensei"
+              <input className="input" placeholder="Naam van de reeks"
                 value={sharedSeries} onChange={e => applySharedSeries(e.target.value)} />
             </div>
             <div className="flex-1 overflow-y-auto px-6 pt-4 pb-2 space-y-2 min-h-0">

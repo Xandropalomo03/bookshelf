@@ -12,7 +12,7 @@ services:
       - proxy
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.books.rule=Host(`books.xanpi.local`)"
+      - "traefik.http.routers.books.rule=Host(`books.jouwdomein.local`)"
       - "traefik.http.routers.books.entrypoints=websecure"
       - "traefik.http.routers.books.tls=true"
       - "traefik.http.services.books.loadbalancer.server.port=8000"

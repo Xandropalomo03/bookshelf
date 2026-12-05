@@ -1,6 +1,6 @@
 # Security Policy
 
-Bookshelf is een persoonlijk, zelfgehost project, enkel bereikbaar via het lokale netwerk (Traefik + `.xanpi.local`), zonder publieke internet-blootstelling.
+Bookshelf is een persoonlijk, zelfgehost project, enkel bereikbaar via het lokale netwerk (Traefik + een lokaal domein), zonder publieke internet-blootstelling.
 
 ## Geautomatiseerde controles (SecDevOps pipeline)
 
