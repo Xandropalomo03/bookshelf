@@ -1,258 +1,218 @@
-# 📚 Bookshelf
+<h1 align="center">Bookshelf</h1>
 
-Een zelfgehoste, lichte PDF-reader die je persoonlijke bibliotheek beheert in de browser. Lees boeken op je laptop, gsm of tablet — je leesvoortgang wordt automatisch gesynchroniseerd tussen alle apparaten.
+<p align="center">
+  Een zelfgehoste PDF-bibliotheek en -reader in de browser.
+  <br />
+  Lees op laptop, gsm of tablet; je leesvoortgang wordt per gebruiker op de server bewaard en op elk apparaat hersteld.
+</p>
 
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Docker](https://img.shields.io/badge/docker-ready-2496ED)
-![FastAPI](https://img.shields.io/badge/backend-FastAPI-009688)
-![React](https://img.shields.io/badge/frontend-React-61DAFB)
-![Security](https://img.shields.io/badge/security-SecDevOps-brightgreen)
-
----
-
-## ✨ Features
-
-### Leeservaring
-- **📖 PDF reader** — pagina-per-pagina of doorlopende scroll modus
-- **📑 Hoofdstuk navigatie** — inhoudsopgave sidebar op basis van PDF bookmarks
-- **🔍 Zoom** — 50% tot 150%, voorkeur opgeslagen per gebruiker
-- **🌙 Nachtmodus** — normaal, sepia of volledig donker (invert), opgeslagen per gebruiker
-- **🔖 Automatische voortgang** — exacte pagina opgeslagen en hersteld op elk apparaat
-- **📱 Mobiel vriendelijk** — swipe links/rechts op gsm en tablet
-- **📝 Notities** — notities toevoegen per pagina, bekijken in aparte sidebar
-
-### Bibliotheek
-- **📚 Series-folders** — bibliotheek gegroepeerd per reeks, klikken toont alle volumes
-- **🖼️ Echte covers** — eerste PDF-pagina als boekomslag, pagina aanpasbaar per boek
-- **⏩ Doorgaan met lezen** — banner toont altijd het meest recent gelezen boek
-- **✅ Uitgelezen markering** — handmatig of automatisch bij laatste pagina
-- **🔎 Zoeken en filteren** — binnen een reeks filteren op status, sorteren op volume/voortgang/titel
-- **↕️ Drag & drop** — volumes herordenen binnen een reeks (admin)
-- **📤 Multi-upload** — meerdere PDFs tegelijk met gedeelde serienaam
-
-### Gebruikers & beheer
-- **👥 Multi-user** — eigen accounts met eigen voortgang, notities en voorkeuren
-- **👁️ Gedeelde voortgang** — optioneel zien waar anderen zijn in hetzelfde boek
-- **🔐 JWT authenticatie** — tokens 30 dagen geldig, blijft ingelogd op alle apparaten
-- **🔑 Wachtwoord wijzigen** — elke gebruiker kan eigen wachtwoord aanpassen
-- **🛡️ Admin panel** — gebruikers aanmaken, verwijderen, bulk serie wijzigen
-- **🌙 Thema per gebruiker** — licht of donker, opgeslagen in account
-
-### Technisch & beveiliging
-- **🐳 Docker ready** — één commando om alles op te starten
-- **🔀 Traefik compatible** — labels voor reverse proxy met HTTPS
-- **🔒 SecDevOps pipeline** — wekelijkse scans op CVEs, secrets en container vulnerabilities
-- **📦 SBOM** — automatische software ingrediëntenlijst bij elke build
+<p align="center">
+  <img src="https://github.com/Xandropalomo03/bookshelf/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  <img src="https://github.com/Xandropalomo03/bookshelf/actions/workflows/security.yml/badge.svg" alt="Security" />
+  <img src="https://github.com/Xandropalomo03/bookshelf/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" />
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" />
+  <img src="https://img.shields.io/badge/python-3.12-blue.svg" alt="Python 3.12" />
+  <img src="https://img.shields.io/badge/frontend-React%2018-61DAFB.svg" alt="React 18" />
+</p>
 
 ---
 
-## 🛠️ Tech Stack
+## Waarom Bookshelf
 
-| Laag | Technologie | Reden |
-|------|------------|-------|
-| **Backend** | [FastAPI 0.138](https://fastapi.tiangolo.com/) (Python) | Licht, snel, ARM-compatible |
-| **Database** | SQLite | Geen extra container nodig |
-| **Authenticatie** | JWT via `PyJWT` + `bcrypt` | Actief onderhouden, veilig |
-| **PDF verwerking** | `pypdf` + `pdf2image` | Pure Python, werkt op ARM |
-| **Frontend** | [React 18](https://react.dev/) + [Vite 8](https://vitejs.dev/) | Snel en modern |
-| **PDF rendering** | [react-pdf](https://react-pdf.renderer.js.org/) (PDF.js) | Beste PDF viewer in browser |
-| **Grafieken** | [Recharts](https://recharts.org/) | Leesstatistieken |
-| **Styling** | [Tailwind CSS v3](https://tailwindcss.com/) | Utility-first, compact |
-| **Routing** | React Router v6 | SPA navigatie |
-| **HTTP client** | Axios | Request interceptors voor auth |
-| **Container** | Docker + Docker Compose | Reproduceerbaar, isolatie |
-| **Reverse proxy** | Traefik | HTTPS, DNS routing |
+Wie een verzameling PDF-boeken of -reeksen heeft, leest die meestal in een losse PDF-viewer per
+apparaat. Elke viewer onthoudt zijn eigen pagina, reeksen en covers bestaan niet, en wie van toestel
+wisselt, begint met zoeken waar hij gebleven was.
 
----
+Bookshelf zet de bestanden op één eigen server en serveert ze via een webapp. De bibliotheek is
+gegroepeerd per reeks met covers uit de PDF zelf, de reader slaat de huidige pagina per gebruiker op,
+en op een ander apparaat gaat het verder op die pagina. Alles draait in één Docker-container met een
+SQLite-database, zonder externe diensten.
 
-## 📁 Project structuur
+## Functionaliteit
 
-```
-bookshelf/
-├── backend/
-│   ├── main.py                # FastAPI app + startup
-│   ├── database.py            # SQLite setup & migraties
-│   ├── auth.py                # JWT + bcrypt helpers
-│   ├── requirements.txt
-│   └── routers/
-│       ├── auth_router.py     # /api/auth
-│       ├── books_router.py    # /api/books — CRUD, cover, chapters, reorder
-│       ├── progress_router.py # /api/progress — voortgang, finished, shared
-│       ├── notes_router.py    # /api/notes — pagina-notities
-│       ├── users_router.py    # /api/users — beheer, wachtwoord, voorkeuren
-│       └── stats_router.py    # /api/stats — leesstatistieken
-├── frontend/
-│   ├── src/
-│   │   ├── pages/
-│   │   │   ├── Login.jsx      # Inlogpagina
-│   │   │   ├── Library.jsx    # Bibliotheek + upload + wachtwoord modal
-│   │   │   ├── SeriesPage.jsx # Series volumes + sort/filter/drag&drop
-│   │   │   ├── StatsPage.jsx  # Leesstatistieken
-│   │   │   └── Reader.jsx     # PDF reader + chapters + notes + zoom + filter
-│   │   ├── components/
-│   │   │   ├── AdminPanel.jsx # Gebruikersbeheer modal
-│   │   │   ├── BookCard.jsx   # Boekkaart + bewerk modal
-│   │   │   └── Cover.jsx      # Cover afbeelding + kleur fallback
-│   │   ├── contexts/
-│   │   │   ├── AuthContext.jsx    # Inlogstatus + JWT + voorkeuren
-│   │   │   └── ThemeContext.jsx   # Licht/donker thema
-│   │   └── App.jsx
-│   ├── package.json
-│   └── vite.config.js
-├── .github/
-│   ├── dependabot.yml         # Wekelijkse dependency updates
-│   └── workflows/
-│       ├── ci.yml             # Build + lint bij elke push
-│       ├── security.yml       # SCA, secret scan, container scan, SBOM
-│       └── codeql.yml         # SAST analyse Python + JavaScript
-├── docker-compose.yml
-├── Dockerfile                 # Multi-stage: Node build → Python serve
-├── .env.example
-├── .gitignore
-├── SECURITY.md
-├── CHANGELOG.md
-└── README.md
+| Onderdeel | Wat het doet |
+|---|---|
+| PDF-reader | Pagina-per-pagina of doorlopend scrollen, pijltoetsen en swipe op touchscreens |
+| Hoofdstukken | Inhoudsopgave in een zijbalk, opgebouwd uit de bladwijzers (outline) van de PDF |
+| Zoom en nachtmodus | Zoom van 50% tot 150%; filter normaal, sepia of donker (invert). Opgeslagen per gebruiker |
+| Voortgang | Huidige pagina per gebruiker per boek; "uitgelezen" automatisch bij de laatste pagina of handmatig |
+| Notities | Notities per pagina, zichtbaar in een aparte zijbalk |
+| Bibliotheek | Reeksen als mappen, zoeken op titel of reeks, covers gegenereerd uit een kiesbare pagina, banner "doorgaan met lezen" |
+| Reekspagina | Zoeken, filteren op status, sorteren; volumes herordenen met drag & drop en de reeks van meerdere boeken tegelijk wijzigen (admin) |
+| Upload | Meerdere PDF's tegelijk met een gedeelde reeksnaam (admin) |
+| Statistieken | Gelezen pagina's per dag (laatste 30 dagen), leesreeks in dagen, voortgang per reeks |
+| Gebruikers | Meerdere accounts met eigen voortgang en voorkeuren; de admin maakt en verwijdert accounts; iedereen kan het eigen wachtwoord wijzigen |
+| Thema | Licht of donker, onthouden in de browser (`localStorage`), standaard volgens de systeeminstelling |
+| Back-up | De admin downloadt een zip met database, boekbestanden en covers |
+
+## Hoe het werkt
+
+```mermaid
+graph TB
+    person(["Gebruiker<br/>Browser op laptop, gsm of tablet"])
+    proxy["Traefik<br/>Reverse proxy, HTTPS"]
+
+    subgraph systeem ["Bookshelf-container"]
+        direction TB
+        frontend["React-frontend<br/>Vite-build, geserveerd als statische bestanden"]
+        backend["FastAPI-backend<br/>REST onder /api, JWT-authenticatie"]
+        db[("SQLite<br/>Gebruikers, boeken, voortgang, notities, leeslog")]
+        files[("Bestanden<br/>PDF's en gegenereerde covers")]
+    end
+
+    person -->|HTTPS| proxy
+    proxy -->|poort 8000| backend
+    backend -->|serveert| frontend
+    frontend -->|REST + Bearer-token| backend
+    backend -->|leest en schrijft| db
+    backend -->|leest en schrijft| files
+
+    classDef person fill:#08427b,color:#fff,stroke:#052e56
+    classDef container fill:#438dd5,color:#fff,stroke:#2d6ca8
+    classDef external fill:#7f8c8d,color:#fff,stroke:#606b6d
+
+    class person person
+    class frontend,backend,db,files container
+    class proxy external
 ```
 
----
+De `Dockerfile` bouwt in twee stappen: eerst de frontend met Node 20 (`npm run build`), daarna een
+Python 3.12-image waarin die build als `static/` naast de backend staat. FastAPI serveert zowel de API
+(`/api/...`, interactieve documentatie op `/api/docs`) als de single-page app; onbekende paden vallen
+terug op `index.html`. PDF's worden in de browser gerenderd met PDF.js (via `react-pdf`). De backend
+levert het bestand, telt pagina's, haalt hoofdstukken uit de outline en maakt covers met `pdf2image`
+(Poppler). Bij de eerste start maakt de backend een admin-account aan met de gegevens uit `.env`.
 
-## 🚀 Installatie
+## Status
 
-### Vereisten
+Releases zijn getagd als `v1.0.0`, `v1.1.0` en `v1.2.0`; de wijzigingen staan in
+[CHANGELOG.md](CHANGELOG.md). De back-upexport en de nieuwe stijl zijn na `v1.2.0` toegevoegd en
+staan nog niet in de changelog.
 
-- [Docker](https://docs.docker.com/get-docker/) + [Docker Compose](https://docs.docker.com/compose/)
-- Traefik als reverse proxy (of pas de labels aan naar jouw setup)
+Gepland, nog niet gebouwd:
 
-### 1. Repository klonen
+- OPDS-catalogusfeed (voor e-reader-apps)
+- Volumenummer automatisch herkennen uit de bestandsnaam bij upload
+- Zoeken in de PDF-tekst
+- Leesreeksen en achievements
+- EPUB lezen in de browser: uitgesteld tot er een renderer zonder bekende kwetsbaarheden is
+
+## Tech stack
+
+| Laag | Technologie |
+|---|---|
+| Backend | Python 3.12, FastAPI, Uvicorn |
+| Database | SQLite (WAL-modus), schema en migraties in `backend/database.py` |
+| Authenticatie | JWT (PyJWT, HS256, 30 dagen geldig), wachtwoorden met bcrypt |
+| PDF-verwerking | pypdf (pagina's, hoofdstukken), pdf2image + Poppler (covers) |
+| Frontend | React 18, Vite 8, React Router 6, Axios |
+| PDF-weergave | react-pdf (PDF.js) |
+| Grafieken | Recharts |
+| Styling | Tailwind CSS 3 |
+| Container | Docker (multi-stage), Docker Compose met Traefik-labels |
+| CI en security | GitHub Actions, ruff, npm audit, pip-audit, CodeQL, Gitleaks, Trivy, Syft (SBOM), Dependabot |
+
+## Installeren met Docker
+
+Vereist Docker met Docker Compose en Traefik op een extern Docker-netwerk met de naam `proxy`.
+`docker-compose.yml` publiceert zelf geen poort; zonder Traefik moet je het bestand aanpassen.
 
 ```bash
 git clone https://github.com/Xandropalomo03/bookshelf.git
 cd bookshelf
-```
-
-### 2. Omgevingsvariabelen instellen
-
-```bash
 cp .env.example .env
 ```
 
-Bewerk `.env`:
+Vul `.env` in:
 
-```env
-# Genereer een veilige key met: openssl rand -hex 32
-SECRET_KEY=vervang-dit-met-een-willekeurige-string
-ADMIN_USERNAME=jouw-gebruikersnaam
-ADMIN_PASSWORD=jouw-wachtwoord
-```
+| Variabele | Betekenis | Standaard |
+|---|---|---|
+| `SECRET_KEY` | Sleutel waarmee JWT's worden ondertekend, minstens 32 tekens (`openssl rand -hex 32`) | verplicht, anders start de backend niet |
+| `ADMIN_USERNAME` | Gebruikersnaam van het admin-account dat bij de eerste start wordt aangemaakt | `admin` |
+| `ADMIN_PASSWORD` | Wachtwoord van dat account, minstens 8 tekens | verplicht zolang het account nog niet bestaat |
 
-### 3. DNS record toevoegen
-
-Voeg in je DNS beheer (bv. AdGuard Home) een A-record toe:
-
-```
-books.jouwdomein.local  →  IP van je server
-```
-
-### 4. Opstarten
+Pas het domein aan in de Traefik-label in `docker-compose.yml`
+(`` Host(`books.jouwdomein.local`) ``), laat die naam in je DNS naar de server wijzen en start:
 
 ```bash
 docker compose up -d --build
 ```
 
-De app is bereikbaar op `https://books.jouwdomein.local`.  
-Bij de eerste opstart wordt automatisch een admin account aangemaakt met de credentials uit `.env`.
+De data staat in twee Docker-volumes:
 
----
+| Volume | Pad in de container | Inhoud |
+|---|---|---|
+| `bookshelf_db` | `/app/data` | SQLite-database en gegenereerde covers |
+| `bookshelf_pdfs` | `/app/pdfs` | Geüploade boekbestanden |
 
-## ⚙️ Configuratie
+`docker compose down -v` verwijdert ook deze volumes en dus alle data.
 
-| Variabele | Beschrijving | Standaard |
-|-----------|-------------|-----------|
-| `SECRET_KEY` | JWT signing key, min. 32 tekens (`openssl rand -hex 32`) | verplicht |
-| `ADMIN_USERNAME` | Gebruikersnaam van het eerste admin account | `admin` |
-| `ADMIN_PASSWORD` | Wachtwoord van het eerste admin account, min. 8 tekens | verplicht |
+## Ontwikkelen
 
-### Traefik domein aanpassen
-
-```yaml
-# docker-compose.yml
-- "traefik.http.routers.books.rule=Host(`books.jouwdomein.local`)"
-```
-
-### Data persistentie
-
-| Docker volume | Inhoud |
-|---------------|--------|
-| `bookshelf_db` | SQLite database (gebruikers, boeken, voortgang, notities) |
-| `bookshelf_pdfs` | Geüploade PDF bestanden |
+Backend en frontend draaien lokaal apart; de Vite-dev-server stuurt `/api` door naar
+`http://localhost:8000` (zie `frontend/vite.config.js`). De backend leest `.env` niet zelf (dat doet
+Docker Compose), dus zet de variabelen in je shell. De standaardpaden wijzen naar `/app/...`; buig ze
+lokaal om met `DB_PATH`, `PDF_DIR` en `COVERS_DIR`. Voor covers moet Poppler geïnstalleerd zijn.
 
 ```bash
-# Volumes verwijderen (⚠️ wist alle data)
-docker compose down -v
+# Terminal 1: backend (vanuit backend/, de imports gaan uit van die map)
+cd backend
+pip install -r requirements.txt
+export SECRET_KEY=... ADMIN_PASSWORD=... \
+       DB_PATH=./data/bookshelf.db PDF_DIR=./data/pdfs COVERS_DIR=./data/covers
+uvicorn main:app --reload --port 8000
+
+# Terminal 2: frontend
+cd frontend
+npm install
+npm run dev
 ```
 
----
+Dezelfde stappen in PowerShell:
 
-## 📖 Gebruik
+```powershell
+# Terminal 1: backend
+cd backend
+pip install -r requirements.txt
+$env:SECRET_KEY = "..."; $env:ADMIN_PASSWORD = "..."
+$env:DB_PATH = "./data/bookshelf.db"; $env:PDF_DIR = "./data/pdfs"; $env:COVERS_DIR = "./data/covers"
+uvicorn main:app --reload --port 8000
 
-### Boeken uploaden
+# Terminal 2: frontend
+cd frontend
+npm install
+npm run dev
+```
 
-1. Log in als admin
-2. Klik op **+ Upload** in de navigatiebalk
-3. Sleep één of meerdere PDFs naar het uploadvenster
-4. Vul de serienaam in bovenaan (wordt op alle geselecteerde boeken toegepast)
-5. Geef elk boek een titel en volumenummer
-6. Klik **Uploaden** — covers worden automatisch gegenereerd
+CI (`.github/workflows/ci.yml`) bouwt de frontend met `npm run build` en lint de backend met
+`ruff check backend`. Er zijn geen geautomatiseerde tests.
 
-### Lezen
+## Documentatie
 
-- Klik op een reeks → selecteer een volume → lees
-- **Pagina modus**: klik links/rechts, gebruik pijltoetsen, of swipe op mobiel/tablet
-- **Scroll modus**: toggle via 📜-knop in de reader
-- **Zoom**: pas aan via ⚙️ → zoom slider (50%–150%)
-- **Nachtmodus**: kies sepia of donker via ⚙️ in de reader
-- **Hoofdstukken**: klik 📑 om de inhoudsopgave te openen (als PDF bookmarks heeft)
-- **Notities**: klik 📝 om notities toe te voegen aan de huidige pagina
-- Voortgang wordt automatisch opgeslagen — hervat op elk apparaat
+| Onderdeel | README |
+|---|---|
+| Backend: API, database, authenticatie, back-up | [backend/README.md](backend/README.md) |
+| Frontend: pagina's, componenten, contexts | [frontend/README.md](frontend/README.md) |
+| Wijzigingen per versie | [CHANGELOG.md](CHANGELOG.md) |
+| Securitybeleid | [SECURITY.md](SECURITY.md) |
 
-### Beheer (admin)
+## Security
 
-- **Gebruikers**: avatar rechtsboven → 👥 Gebruikers beheren
-- **Cover aanpassen**: hover op boek → ✎ → voer pagina nr. in bij "Cover pagina"
-- **Herordenen**: sleep volumes in de series pagina om de volgorde te wijzigen
-- **Bulk bewerken**: klik "Selecteren" → selecteer boeken → "Bulk bewerken"
-- **Uitgelezen**: hover op boek → klik ✓ om handmatig te markeren
+Bookshelf is bedoeld voor gebruik op een lokaal netwerk achter Traefik. Elke push en pull request naar
+`main` doorloopt:
 
----
+| Check | Tool | Workflow |
+|---|---|---|
+| Kwetsbare dependencies (frontend) | `npm audit --audit-level=high` | `security.yml` |
+| Kwetsbare dependencies (backend) | `pip-audit` | `security.yml` |
+| Gecommitte secrets | Gitleaks | `security.yml` |
+| Kwetsbaarheden in de image | Trivy (CRITICAL/HIGH, laat de job falen) | `security.yml` |
+| Software bill of materials | Syft, CycloneDX als build-artifact | `security.yml` |
+| Statische code-analyse | CodeQL voor Python en JavaScript, daarnaast wekelijks op maandag | `codeql.yml` |
 
-## 🔒 Security
+Dependabot opent wekelijks updates voor npm, pip, Docker en GitHub Actions. Beleid en melden van
+kwetsbaarheden: [SECURITY.md](SECURITY.md).
 
-Bookshelf gebruikt een geautomatiseerde SecDevOps pipeline die bij elke push draait:
+## Licentie
 
-| Check | Tool | Wat |
-|-------|------|-----|
-| SCA frontend | `npm audit` | CVEs in JavaScript dependencies |
-| SCA backend | `pip-audit` | CVEs in Python dependencies |
-| SAST | CodeQL | Beveiligingspatronen in broncode |
-| Secret scanning | Gitleaks | Gecommitte API keys of wachtwoorden |
-| Container scan | Trivy | CVEs in Docker image en OS packages |
-| SBOM | Syft (CycloneDX) | Volledige ingrediëntenlijst van elke build |
-| Dependency updates | Dependabot | Wekelijkse PR's voor verouderde packages |
-
-Zie [SECURITY.md](SECURITY.md) voor het volledige beleid.
-
----
-
-## 🗺️ Roadmap
-
-- [ ] OPDS catalogus feed (voor compatibiliteit met e-reader apps)
-- [ ] Auto-detect volumenummer uit bestandsnaam bij upload
-- [ ] Zoeken binnen PDF-tekst
-- [ ] Leesstreaks en achievements
-- [ ] EPUB ondersteuning — uitgesteld, wacht op stabiele browser-renderer zonder CVEs
-
----
-
-## 📄 Licentie
-
-MIT — zie [LICENSE](LICENSE)
+MIT, zie [LICENSE](LICENSE).
