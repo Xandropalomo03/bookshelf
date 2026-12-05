@@ -127,6 +127,13 @@ async def upload_book(
     filename  = safe_filename(series or title, vol_int, ext)
     filepath  = os.path.join(PDF_DIR, filename)
 
+    # vóór het schrijven controleren, anders wordt het bestaande bestand overschreven
+    db = get_db()
+    exists = db.execute("SELECT 1 FROM books WHERE filename=?", (filename,)).fetchone()
+    db.close()
+    if exists:
+        raise HTTPException(400, "Boek met deze bestandsnaam bestaat al")
+
     content = await file.read()
     async with aiofiles.open(filepath, "wb") as f:
         await f.write(content)

@@ -45,7 +45,7 @@ Formaat gebaseerd op [Keep a Changelog](https://keepachangelog.com/nl/1.0.0/).
 - Leesstatistieken pagina: dagelijkse grafiek, leesreeks (streak), voortgang per reeks
 - Multi-PDF upload met gedeelde serienaam en voortgang per bestand
 - Metadata bewerken na upload (titel, series, volumenummer, cover pagina)
-- Navigatieknop naar statistieken (📊) in bibliotheek navbar
+- Navigatieknop naar statistieken in bibliotheek navbar
 
 ### Security
 - SecDevOps pipeline ingevoerd: SCA (npm audit + pip-audit), SAST (CodeQL),

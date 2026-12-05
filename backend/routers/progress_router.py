@@ -74,6 +74,9 @@ async def save_progress(book_id: int, data: ProgressUpdate, current_user=Depends
 @router.put("/{book_id}/finish")
 async def toggle_finished(book_id: int, current_user=Depends(get_current_user)):
     db = get_db()
+    if not db.execute("SELECT id FROM books WHERE id=?", (book_id,)).fetchone():
+        db.close()
+        raise HTTPException(404, "Book not found")
     existing = db.execute(
         "SELECT finished FROM progress WHERE user_id=? AND book_id=?",
         (current_user["id"], book_id),

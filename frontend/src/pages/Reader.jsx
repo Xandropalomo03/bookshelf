@@ -66,14 +66,9 @@ export default function Reader() {
     httpHeaders: { Authorization: `Bearer ${localStorage.getItem('token')}` },
   }), [bookId])
 
-  // Laad boekinfo + redirect EPUB
+  // Laad boekinfo
   useEffect(() => {
-    axios.get(`/api/books/${bookId}`).then(r => {
-      setBookInfo(r.data)
-      if (r.data.file_type === 'epub' || r.data.filename?.endsWith('.epub')) {
-        navigate(`/read-epub/${bookId}`, { replace: true })
-      }
-    }).catch(() => {})
+    axios.get(`/api/books/${bookId}`).then(r => setBookInfo(r.data)).catch(() => {})
 
     axios.get(`/api/progress/${bookId}`).then(r => {
       const pg = r.data.current_page || 1
@@ -434,7 +429,9 @@ export default function Reader() {
           error={
             <div className="flex flex-col items-center justify-center h-full pt-24 text-red-400">
               <p className="text-4xl mb-3">⚠️</p>
-              <p className="text-sm">PDF kon niet geladen worden</p>
+              <p className="text-sm">{bookInfo?.file_type === 'epub'
+                ? 'EPUB-bestanden kunnen niet in de browser gelezen worden'
+                : 'PDF kon niet geladen worden'}</p>
             </div>
           }
           className={`flex flex-col items-center ${scrollMode ? 'gap-3 py-16' : 'justify-center min-h-full py-16'}`}
